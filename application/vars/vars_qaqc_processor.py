@@ -441,6 +441,9 @@ class VarsQaqcProcessor(VarsAnnotationProcessor):
         total_count_boxes = 0
         for name in self.sequence_names:
             for annotation in self.fetch_media_and_annotations(name, images_only=False):
+                if annotation.get('group') == 'Challenger 150':
+                    # This group of localizations won’t be used for any data exports
+                    continue
                 total_count_annos += 1
                 if annotation['concept'] not in bounding_box_counts.keys():
                     bounding_box_counts[annotation['concept']] = {
