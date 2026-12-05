@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "annotation-review"
+abstract: "Web application designed to streamline the QA/QC and image review processes for VARS and Tator."
+version: 1.0.0
+date-released: 2026-12-04
+authors:
+  - family-names: Godfrey
+    given-names: Robert
+    affiliation: "Deep-sea Animal Research Center, University of Hawaiʻi at Mānoa"
+    orcid: "https://orcid.org/0009-0008-2250-3270"
+  - family-names: Lum
+    given-names: Jalen
+    affiliation: "Deep-sea Animal Research Center, University of Hawaiʻi at Mānoa"
+repository-code: "https://github.com/DARC-UHM/annotation-review"
+license: BSD-3-Clause
