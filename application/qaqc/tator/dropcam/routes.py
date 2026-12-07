@@ -108,7 +108,7 @@ def dropcam_qaqc(check):
     )
     comments = None
     image_refs = None
-    if check not in ['unique-taxa', 'max-n', 'tofa', 'summary', 'image-guide']:
+    if check not in ['unique-taxa', 'max-n', 'tofa', 'summary', 'image-guide', 'seafloor-images']:
         comments, image_refs = get_comments_and_image_refs(deployment_names)
     tab_title = deployment_names[0] if len(deployment_names) == 1 else expedition_name
     data = {
@@ -135,6 +135,12 @@ def dropcam_qaqc(check):
         darc_review_url=current_app.config.get('DARC_REVIEW_URL'),
         tator_url=current_app.config.get('TATOR_URL'),
     )
+    if check == 'seafloor-images':
+        # seafloor images are media attributes, so the check doesn't need any localizations
+        qaqc_annos.get_seafloor_images(media_list)
+        data['page_title'] = 'Substrate seafloor images'
+        data['seafloor_images'] = qaqc_annos.final_records
+        return render_template('qaqc/tator/dropcam/seafloor-images.html', data=data)
     qaqc_annos.fetch_localizations()
     match check:
         case 'names-accepted':
@@ -257,3 +263,4 @@ def delete_attracted(concept):
     if res.status_code == 200:
         flash(f'Deleted {concept}', 'success')
     return res.json(), res.status_code
+

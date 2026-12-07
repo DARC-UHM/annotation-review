@@ -77,6 +77,8 @@ document.addEventListener('DOMContentLoaded',  (event) => {
     $('#uniqueTaxaAnchor').on('click', () => showLoader());
     $('#mediaAttributesAnchor').attr('href', `/qaqc/tator/dropcam/check/media-attributes?${urlParams}`);
     $('#mediaAttributesAnchor').on('click', () => showLoader());
+    $('#seafloorImagesAnchor').attr('href', `/qaqc/tator/dropcam/check/seafloor-images?${urlParams}`);
+    $('#seafloorImagesAnchor').on('click', () => showLoader());
     $('#summaryAnchor').attr('href', `/qaqc/tator/dropcam/check/summary?${urlParams}`);
     $('#summaryAnchor').on('click', () => showLoader());
     $('#maxNAnchor').attr('href', `/qaqc/tator/dropcam/check/max-n?${urlParams}`);
