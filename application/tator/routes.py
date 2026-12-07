@@ -11,6 +11,7 @@ General endpoints for Tator that are used throughout the application.
 /tator/localization-image/<localization_id> [GET]
 /tator/localization [PATCH]
 /tator/localization/good-image [PATCH]
+/tator/media/<media_id>/seafloor-image/<frame> [DELETE]
 """
 
 import json
@@ -21,6 +22,7 @@ from flask import current_app, request, session, Response
 
 from . import tator_bp
 from ..util.constants import TERM_YELLOW, TERM_RED, TERM_NORMAL
+from application.tator.tator_dropcam_qaqc_processor import TatorDropcamQaqcProcessor
 from application.tator.tator_type import TatorLocalizationType
 from application.tator.tator_rest_client import TatorRestClient
 
@@ -250,3 +252,24 @@ def update_tator_localization_image():
     except tator.openapi.tator_openapi.exceptions.ApiException:
         return {}, 500
     return {}, 200
+
+
+# remove one frame from a clip's "Seafloor Image" value (from the dropcam seafloor images check)
+@tator_bp.delete('/media/<int:media_id>/seafloor-image/<int:frame>')
+def delete_seafloor_image(media_id, frame):
+    if not session.get('tator_token'):
+        return {'error': 'Not logged in to Tator'}, 401
+    tator_client = TatorRestClient(current_app.config.get('TATOR_URL'), session['tator_token'])
+    attribute = TatorDropcamQaqcProcessor.SEAFLOOR_IMAGE_ATTRIBUTE
+    try:
+        # re-read the value from Tator instead of trusting the page, which could be stale if the clip was edited since
+        media = tator_client.get_media_by_id(media_id)
+        new_value = TatorDropcamQaqcProcessor.remove_seafloor_frame(media['attributes'].get(attribute), frame)
+        if new_value is None:
+            return {'error': f'Frame {frame} is no longer a seafloor image for {media["name"]}'}, 409
+        tator_client.update_media_attributes(media_id, {attribute: new_value})
+    except requests.HTTPError as e:
+        print(f'{TERM_RED}ERROR: Unable to remove seafloor image frame {frame} from media {media_id}:{TERM_NORMAL} {e}')
+        return {'error': 'Unable to update Tator'}, e.response.status_code if e.response is not None else 500
+    print(f'Removed seafloor image frame {frame} from {media["name"]}')
+    return {'seafloor_image': new_value}, 200

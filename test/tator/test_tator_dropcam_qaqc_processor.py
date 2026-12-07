@@ -650,3 +650,122 @@ class TestTatorDropcamQaqcProcessor:
         assert record['timestamp'] == formatted_start_time(plus_seconds=1)  # get_timestamp
         assert record['primary_substrate'] == 'sand'  # get_dropcam_substrates
         assert record['secondary_substrate'] == 'mud'
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_get_seafloor_images_groups_frames_by_deployment(self, fake_session):
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1', '2'], tator_url=TATOR_URL)
+        media_list = [
+            _seafloor_media(media_id=100, name='clip_a', section_id=1, seafloor_image='120'),
+            _seafloor_media(media_id=200, name='clip_b', section_id=2, seafloor_image='450'),
+        ]
+
+        with patch.object(TatorRestClient, 'get_medias_for_sections') as mock_get_medias:
+            tator_qaqc_processor.get_seafloor_images(media_list)
+
+        mock_get_medias.assert_not_called()  # grouped locally by primary_section
+        assert tator_qaqc_processor.final_records == {
+            'Section_1': {
+                'images': [{
+                    'media_id': 100,
+                    'media_name': 'clip_a',
+                    'frame': 120,
+                    'frame_url': '/tator/frame/100/120',
+                    'tator_url': f'{TATOR_URL}/1/annotation/100?frame=120',
+                }],
+                'invalid_values': [],
+                'missing': False,
+            },
+            'Section_2': {
+                'images': [{
+                    'media_id': 200,
+                    'media_name': 'clip_b',
+                    'frame': 450,
+                    'frame_url': '/tator/frame/200/450',
+                    'tator_url': f'{TATOR_URL}/1/annotation/200?frame=450',
+                }],
+                'invalid_values': [],
+                'missing': False,
+            },
+        }
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_get_seafloor_images_splits_multiple_frames_from_one_value(self, fake_session):
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1'], tator_url=TATOR_URL)
+        media_list = [_seafloor_media(seafloor_image='900, 300 600')]
+
+        tator_qaqc_processor.get_seafloor_images(media_list)
+
+        frames = [image['frame'] for image in tator_qaqc_processor.final_records['Section_1']['images']]
+        assert frames == [300, 600, 900]
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_get_seafloor_images_marks_deployment_missing_when_no_frames(self, fake_session):
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1'], tator_url=TATOR_URL)
+        media_list = [
+            _seafloor_media(media_id=100, seafloor_image=''),
+            _seafloor_media(media_id=200, seafloor_image=None),
+        ]
+
+        tator_qaqc_processor.get_seafloor_images(media_list)
+
+        assert tator_qaqc_processor.final_records['Section_1'] == {'images': [], 'invalid_values': [], 'missing': True}
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_get_seafloor_images_marks_deployment_missing_when_it_has_no_media(self, fake_session):
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1', '2'], tator_url=TATOR_URL)
+        media_list = [_seafloor_media(section_id=1, seafloor_image='120')]
+
+        tator_qaqc_processor.get_seafloor_images(media_list)
+
+        assert tator_qaqc_processor.final_records['Section_2']['missing'] is True
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_get_seafloor_images_keeps_unparseable_value_as_invalid(self, fake_session):
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1'], tator_url=TATOR_URL)
+        media_list = [_seafloor_media(name='clip_a', seafloor_image='see notes')]
+
+        tator_qaqc_processor.get_seafloor_images(media_list)
+
+        assert tator_qaqc_processor.final_records['Section_1'] == {
+            'images': [],
+            'invalid_values': [{'media_name': 'clip_a', 'raw_value': 'see notes'}],
+            'missing': True,
+        }
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_get_seafloor_images_fetches_media_per_section_when_primary_section_is_missing(self, fake_session):
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1', '2'], tator_url=TATOR_URL)
+        section_1_media = _seafloor_media(media_id=100, section_id=None, seafloor_image='120')
+        section_2_media = _seafloor_media(media_id=200, section_id=None, seafloor_image='450')
+
+        with patch.object(
+                TatorRestClient,
+                'get_medias_for_sections',
+                side_effect=[[section_1_media], [section_2_media]],
+        ) as mock_get_medias:
+            tator_qaqc_processor.get_seafloor_images([section_1_media, section_2_media])
+
+        assert mock_get_medias.call_count == 2
+        assert tator_qaqc_processor.final_records['Section_1']['images'][0]['media_id'] == 100
+        assert tator_qaqc_processor.final_records['Section_2']['images'][0]['media_id'] == 200
+
+    @pytest.mark.parametrize('raw_value, frame, expected', [
+        ('120, 480', 480, '120'),
+        ('120 480 900', 480, '120, 900'),
+        ('120', 120, ''),
+        (120, 120, ''),
+        ('120, 120', 120, '120'),  # a frame entered twice loses one copy, matching the one row deleted on the page
+    ])
+    def test_remove_seafloor_frame(self, raw_value, frame, expected):
+        assert TatorDropcamQaqcProcessor.remove_seafloor_frame(raw_value, frame) == expected
+
+    @pytest.mark.parametrize('raw_value', ['120', '', None, 'blurry'])
+    def test_remove_seafloor_frame_returns_none_when_frame_is_not_in_value(self, raw_value):
+        assert TatorDropcamQaqcProcessor.remove_seafloor_frame(raw_value, 480) is None
+
+
+def _seafloor_media(*, media_id=100, name='clip', section_id=1, seafloor_image=None):
+    media = make_media(media_id=media_id, name=name, extra_attributes={'Seafloor Image': seafloor_image})
+    media['primary_section'] = section_id
+    return media
+

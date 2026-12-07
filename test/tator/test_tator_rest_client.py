@@ -189,6 +189,23 @@ class TestTatorRestClient:
         result = client.get_media_by_id(10)
         assert result == {'id': 10, 'name': 'test_media'}
 
+    @patch('requests.Session.patch', return_value=MockResponse(json_data={'message': 'Media 10 successfully updated!'}))
+    def test_update_media_attributes_sends_only_the_given_attributes(self, mock_patch):
+        client = TatorRestClient(TATOR_URL, TOKEN)
+        client.update_media_attributes(10, {'Seafloor Image': '120'})
+        mock_patch.assert_called_once_with(
+            url=f'{TATOR_URL}/rest/Media/10',
+            headers=client._headers,
+            json={'attributes': {'Seafloor Image': '120'}},
+            timeout=DEFAULT_TIMEOUT,
+        )
+
+    @patch('requests.Session.patch', return_value=MockResponse(status_code=403))
+    def test_update_media_attributes_raises_on_error(self, _):
+        client = TatorRestClient(TATOR_URL, TOKEN)
+        with pytest.raises(requests.exceptions.HTTPError):
+            client.update_media_attributes(10, {'Seafloor Image': '120'})
+
     @patch('requests.Session.get', side_effect=mocked_requests_get)
     def test_get_substrates_groups_and_sorts_by_timestamp(self, _):
         client = TatorRestClient(TATOR_URL, TOKEN)

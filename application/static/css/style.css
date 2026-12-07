@@ -250,6 +250,30 @@ select:active {
     color: var(--darc-btn-text-hover);
 }
 
+.trashButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background-color: rgba(19, 24, 24, 0.8);  /* dark backing so it shows up over bright frames */
+    border: 1px solid #c94a56;
+    border-radius: 6px;
+    color: #e0606c;
+    transition: 0.2s;
+}
+
+.trashButton:hover, .trashButton:focus-visible {
+    color: #ffffff;
+    background-color: #c94a56;
+}
+
+/* !important so it also wins over the striped table row colors */
+.warningText {
+    color: yellow !important;
+}
+
 .reviewer {
     width: 400px;
     padding-left: 10px;

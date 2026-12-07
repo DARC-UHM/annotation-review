@@ -107,6 +107,13 @@ class TatorRestClient:
         res.raise_for_status()
         return res.json()
 
+    def update_media_attributes(self, media_id: int, attributes: dict) -> dict:
+        """Updates only the given attributes on a media; attributes that aren't passed are left alone."""
+        url = f'{self.base_url}/rest/Media/{media_id}'
+        res = self._session.patch(url=url, headers=self._headers, json={'attributes': attributes}, timeout=DEFAULT_TIMEOUT)
+        res.raise_for_status()
+        return res.json()
+
     def get_substrates(self, project_id: int, section_ids: list[int] = None, media_list: list[dict] = None) -> list[dict]:
         """Returns substrates grouped by media ID, sorted by timestamp."""
         if section_ids is None and media_list is None:
