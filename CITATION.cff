@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
-title: "annotation-review"
+title: "DARC Annotation Review"
 abstract: "Web application designed to streamline the QA/QC and image review processes for VARS and Tator."
-version: 1.0.0
-date-released: 2026-12-04
+version: 1.0.1
+date-released: 2026-12-06
 authors:
   - family-names: Godfrey
     given-names: Robert
