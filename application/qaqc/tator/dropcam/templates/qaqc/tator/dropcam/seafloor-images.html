@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ data.tab_title }} | DARC QA/QC{% endblock title %}
+{% block content %}
+{% macro info_row(label, value) %}
+<div class="row">
+    <div class="col-4">{{ label }}</div>
+    <div class="col values">{{ value }}<br></div>
+</div>
+{% endmacro %}
+{% macro missing_row(deployment_name) %}
+<tr data-deployment="{{ deployment_name }}" data-missing="1">
+    <td class="ps-5 small text-start align-middle warningText">
+        {{ info_row('Deployment:', deployment_name) }}
+        {{ info_row('Seafloor Images:', 'None recorded') }}
+    </td>
+    <td class="text-center align-middle" style="width: 50%;">
+        <div class="m-auto d-flex align-items-center justify-content-center warningText" style="width: 580px; height: 326px; border: 1px dashed var(--darc-border);">
+            No seafloor image recorded
+        </div>
+    </td>
+</tr>
+{% endmacro %}
+{% include 'components/flash-container.html' %}
+{% include 'components/back-to-checklist-button.html' %}
+{% set deployments = data.seafloor_images %}
+{% set image_count = deployments.values()|sum(attribute='images', start=[])|length %}
+{% set missing_count = deployments.values()|selectattr('missing')|list|length %}
+<div class="text-center my-3 mx-5">
+    <div class="col mt-3 m-auto" style="max-width: 1200px;">
+        <div class="row m-auto">
+            <div class="col-9 text-start">
+                <h4 class="m-0 p-0 pb-2" style="font-weight: 600;">{{ data.page_title }}</h4>
+                <div class="mb-2">Every deployment should have at least one seafloor image (deployments without one are highlighted)</div>
+                <div>{{ data.deployment_names|join(', ') }}</div>
+            </div>
+            <div class="col-3 text-end mt-auto small">
+                <div>Total Images:&nbsp;&nbsp;<span id="imageCount" style="font-weight: 600;">{{ image_count }}</span></div>
+                <div id="missingCountContainer" class="mt-1 {{ 'warningText' if missing_count }}">
+                    Deployments Missing Images:&nbsp;&nbsp;<span id="missingCount" style="font-weight: 600;">{{ missing_count }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col d-flex justify-content-center mt-3">
+        <table id="annotationTable" class="table table-striped">
+            <thead class="thead-dark" style="background-color: #393E46; color: #EEEEEE">
+                <tr>
+                    <th scope="col">Info</th>
+                    <th scope="col" style="width: 50%;">Image</th>
+                </tr>
+            </thead>
+            <tbody id="seafloorImageRows">
+            {% for deployment_name, deployment in deployments|dictsort %}
+                {% for invalid_value in deployment.invalid_values %}
+                <tr data-deployment="{{ deployment_name }}">
+                    <td class="ps-5 small text-start align-middle warningText">
+                        {{ info_row('Deployment:', deployment_name) }}
+                        {{ info_row('Clip:', invalid_value.media_name) }}
+                        {{ info_row('Seafloor Image:', '"' ~ invalid_value.raw_value ~ '"') }}
+                        {{ info_row('Problem:', 'No frame number found in this value') }}
+                    </td>
+                    <td></td>
+                </tr>
+                {% endfor %}
+                {% if deployment.missing %}
+                {{ missing_row(deployment_name) }}
+                {% endif %}
+                {% for image in deployment.images %}
+                <tr
+                    data-deployment="{{ deployment_name }}"
+                    data-clip="{{ image.media_name }}"
+                    data-frame="{{ image.frame }}"
+                    data-media-id="{{ image.media_id }}"
+                >
+                    <td class="ps-5 small text-start align-middle">
+                        {{ info_row('Deployment:', deployment_name) }}
+                        {{ info_row('Frame:', image.frame) }}
+                        {{ info_row('Clip:', image.media_name) }}
+                        <div class="row">
+                            <div class="col-4">Image:</div>
+                            <div class="col values"><span class="image-number">{{ loop.index }} of {{ loop.length }}</span><br></div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col">
+                                <a class="editButton" href="{{ image.tator_url }}" target="_blank">View on Tator</a>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-center" style="width: 50%;">
+                        <div class="position-relative d-inline-block">
+                            <a href="{{ image.frame_url }}" target="_blank">
+                                <img
+                                    src="{{ image.frame_url }}?preview=true"
+                                    class="d-block"
+                                    style="width: 580px;"
+                                    alt="{{ deployment_name }} seafloor image, frame {{ image.frame }}"
+                                    loading="lazy"
+                                />
+                            </a>
+                            <button
+                                type="button"
+                                class="trashButton position-absolute top-0 end-0 m-2"
+                                title="Delete seafloor image"
+                                aria-label="Delete seafloor image"
+                                data-bs-toggle="modal"
+                                data-bs-target="#deleteSeafloorImageModal"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3" viewBox="0 0 16 16">
+                                    <path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47M8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if not deployments %}
+    <div class="my-5">
+        <h3>No records found<br></h3>
+    </div>
+    {% endif %}
+</div>
+<template id="missingRowTemplate">
+    {{ missing_row('') }}
+</template>
+<div class="modal fade" id="deleteSeafloorImageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form id="deleteSeafloorImageForm" autocomplete="off">
+            <div class="modal-content">
+                <div class="modal-header text-center">
+                    <h5 class="modal-title mt-1 ms-4" style="font-weight: 600;">Delete Seafloor Image</h5>
+                    <button type="button" class="btn-close me-2" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body text-start mx-4">
+                    Are you sure you want to remove frame <b id="deleteSeafloorImageFrame"></b> from the "Seafloor Image"
+                    field of <b id="deleteSeafloorImageClip"></b> in Tator? It will no longer be recorded as a seafloor image.
+                    <div id="deleteSeafloorImageLastWarning" class="mt-2 warningText" style="display: none;">
+                        This is the last seafloor image for <span id="deleteSeafloorImageDeployment"></span>.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary modal-button" data-bs-dismiss="modal">Cancel</button>
+                    <input type="submit" id="deleteSeafloorImageButton" class="btn btn-danger modal-button" value="Delete">
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock content %}
+{% block scripts %}
+<script>
+    const deploymentNames = {{ data.deployment_names|tojson }};
+</script>
+<script type="module" src="{{ url_for(data.qaqc_js, filename='qaqc.js') }}"></script>
+<script type="module" src="{{ url_for(data.qaqc_js, filename='seafloor-images.js') }}"></script>
+{% endblock scripts %}
