@@ -140,10 +140,14 @@ class CommentProcessor:
                     comment_dict['scientific_name'] = concept_name
                     comment_dict['media_id'] = annotation['media']
                     comment_dict['frame'] = annotation['frame']
+                    # section id and type are needed to add the record to image references
+                    comment_dict['section_id'] = self.comments[comment].get('section_id')
+                    comment_dict['type'] = annotation['type']
                     comment_dict['recorded_timestamp'] = parse_datetime(annotation['recorded_timestamp']).strftime('%d %b %y %H:%M:%S UTC') if 'recorded_timestamp' in annotation.keys() else None
                     comment_dict['annotator'] = format_annotator(annotation['observer']) if 'observer' in annotation.keys() else self.comments[comment]['annotator']
                     if annotation.get('attributes'):
                         comment_dict['attracted'] = annotation['attributes'].get('Attracted')
+                        comment_dict['upon'] = annotation['attributes'].get('Upon')
                         comment_dict['frame_url'] = f'/tator/frame/{annotation["media"]}/{annotation["frame"]}'
                         comment_dict['categorical_abundance'] = annotation['attributes'].get('Categorical Abundance')
                         comment_dict['identification_remarks'] = annotation['attributes'].get('IdentificationRemarks')
@@ -185,6 +189,8 @@ class CommentProcessor:
             'good_image',
             'media_id',
             'frame',
+            'section_id',
+            'type',
             'comment',
             'image_url',
             'frame_url',
