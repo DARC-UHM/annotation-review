@@ -1,6 +1,7 @@
 import { updateFlashMessages } from '../../../static/js/util/updateFlashMessages.js';
 import { autocomplete } from '../../../static/js/util/autocomplete.js';
 import { formattedNumber } from '../../../static/js/util/formattedNumber.js';
+import { jsonAttribute } from '../../../static/js/util/jsonAttribute.js';
 import * as Icons from '../../../static/js/icons.js';
 
 const sequences = [];
@@ -268,7 +269,7 @@ function updateHash() {
                 <button
                     type="button"
                     data-bs-toggle="modal"
-                    data-anno='${ JSON.stringify(annotation) }'
+                    data-anno='${jsonAttribute(annotation)}'
                     data-bs-target="#editModal"
                     class="editButton small">Edit annotation
                 </button>
@@ -742,7 +743,7 @@ function loadModal(annotationData) {
                     <button id="button${linkName}-${index}" type="button" class="qaqcCheckButton" onclick="updateAssociation('${ass.uuid}', '${ass.link_name}', '${linkName}-${index}')" disabled>
                         ${Icons.checkMark}
                     </button>
-                    <button type="button" class="qaqcXButton" data-bs-toggle="modal" data-ass='${ JSON.stringify(ass) }' data-bs-target="#deleteAssociationModal">
+                    <button type="button" class="qaqcXButton" data-bs-toggle="modal" data-ass='${jsonAttribute(ass)}' data-bs-target="#deleteAssociationModal">
                         ${Icons.x}
                     </button>
                 </div>

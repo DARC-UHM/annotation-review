@@ -1,4 +1,5 @@
 import { externalReviewNoteSection } from './external-review-note-section.js';
+import { jsonAttribute } from '../../static/js/util/jsonAttribute.js';
 
 export const varsAnnotationTableRow = (annotation, externalComment) => {
     let videoUrl = annotation.video_url;
@@ -119,7 +120,7 @@ export const varsAnnotationTableRow = (annotation, externalComment) => {
                         <button 
                             type="button" 
                             data-bs-toggle="modal" 
-                            data-anno='${JSON.stringify(annotation)}' 
+                            data-anno='${jsonAttribute(annotation)}' 
                             data-bs-target="#editVarsAnnotationModal" 
                             class="editButton">
                                 Edit annotation
@@ -136,7 +137,7 @@ export const varsAnnotationTableRow = (annotation, externalComment) => {
                             `<button 
                                 type="button" 
                                 data-bs-toggle="modal" 
-                                data-anno='${JSON.stringify(annotation)}'
+                                data-anno='${jsonAttribute(annotation)}'
                                 data-bs-target="#externalReviewModal" 
                                 class="editButton" 
                                 onclick="updateReviewerName('${annotation.observation_uuid}')">
@@ -146,7 +147,7 @@ export const varsAnnotationTableRow = (annotation, externalComment) => {
                             <button 
                                 type="button" 
                                 data-bs-toggle="modal" 
-                                data-anno='${JSON.stringify(annotation)}'
+                                data-anno='${jsonAttribute(annotation)}'
                                 data-bs-target="#deleteReviewModal" 
                                 class="editButton">
                                     Delete from external review
@@ -155,7 +156,7 @@ export const varsAnnotationTableRow = (annotation, externalComment) => {
                             `<button 
                                 type="button" 
                                 data-bs-toggle="modal" 
-                                data-anno='${JSON.stringify(annotation)}' 
+                                data-anno='${jsonAttribute(annotation)}' 
                                 data-bs-target="#externalReviewModal" 
                                 class="editButton">
                                     Add to external review
