@@ -2,6 +2,7 @@ import { updateFlashMessages } from '../../static/js/util/updateFlashMessages.js
 import { TatorLocalizationType } from '../../static/js/util/tatorLocalizationType.js';
 import { externalReviewNoteSection } from './external-review-note-section.js';
 import * as Icons from '../../static/js/icons.js';
+import { jsonAttribute } from '../../static/js/util/jsonAttribute.js';
 
 export const tatorLocalizationRow = (localization, externalComment) => {
     const previewFrameUrl = localization.frame_url ? `${localization.frame_url}?preview=true` : localization.image_url;
@@ -197,7 +198,7 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                         <button
                             type="button"
                             data-bs-toggle="modal"
-                            data-anno='${ JSON.stringify(localization) }'
+                            data-anno='${jsonAttribute(localization)}'
                             data-bs-target="#editTatorLocalizationModal"
                             class="editButton"
                         >
@@ -217,7 +218,7 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                             `<button
                                 type="button"
                                 data-bs-toggle="modal"
-                                data-anno='${ JSON.stringify(localization) }'
+                                data-anno='${jsonAttribute(localization)}'
                                 data-bs-target="#externalReviewModal"
                                 class="editButton"
                                 onclick="updateReviewerName('${localization.observation_uuid}')">
@@ -227,7 +228,7 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                             <button
                                 type="button"
                                 data-bs-toggle="modal"
-                                data-anno='${JSON.stringify(localization)}'
+                                data-anno='${jsonAttribute(localization)}'
                                 data-bs-target="#deleteReviewModal"
                                 class="editButton">
                                     Delete from external review
@@ -236,7 +237,7 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                             `<button
                                 type="button"
                                 data-bs-toggle="modal"
-                                data-anno='${ JSON.stringify(localization) }'
+                                data-anno='${jsonAttribute(localization)}'
                                 data-bs-target="#externalReviewModal"
                                 class="editButton">
                                     Add to external review
@@ -359,7 +360,7 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                                             data-toggle="tooltip"
                                             data-bs-placement="left"
                                             data-bs-html="true"
-                                            data-localization='${ JSON.stringify(localization) }'
+                                            data-localization='${jsonAttribute(localization)}'
                                             data-bs-toggle="modal"
                                             data-bs-target="#addToImageReferencesModal"
                                             title="Add to image reference list"

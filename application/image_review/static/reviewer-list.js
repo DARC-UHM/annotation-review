@@ -1,3 +1,5 @@
+import { jsonAttribute } from '../../static/js/util/jsonAttribute.js';
+
 function checkEmpty(str1, str2) {
     $('#editReviewerSubmitButton')[0].disabled = !(str1.length > 0 && str2.length > 0);
 }
@@ -20,7 +22,7 @@ $(document).ready(() => {
                 <button 
                     type="button" 
                     data-bs-toggle="modal" 
-                    data-reviewer='${ JSON.stringify(reviewer) }' 
+                    data-reviewer='${jsonAttribute(reviewer)}' 
                     data-bs-target="#editReviewerModal" 
                     class="editButton">
                         Edit
