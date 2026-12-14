@@ -269,6 +269,20 @@ select:active {
     background-color: #c94a56;
 }
 
+/* seafloor images are a fixed size so the row doesn't jump while an image loads or when flipping through them */
+.seafloorFrame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 580px;
+    height: 326px;
+    border: 1px dashed var(--darc-border);
+}
+
+.seafloorFrame img {
+    object-fit: contain;
+}
+
 /* !important so it also wins over the striped table row colors */
 .warningText {
     color: yellow !important;

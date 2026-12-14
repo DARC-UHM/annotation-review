@@ -14,10 +14,10 @@ def _media(media_id, section_id, seafloor_image):
 
 
 @pytest.mark.usefixtures('mock_phylogeny_cache')
+@patch('application.tator.tator_localization_processor.TatorRestClient')
+@patch('application.qaqc.tator.dropcam.routes.TatorRestClient')
+@patch('application.qaqc.tator.dropcam.routes.init_tator_api', return_value=(None, None))
 class TestDropcamSeafloorImagesCheck:
-    @patch('application.tator.tator_localization_processor.TatorRestClient')
-    @patch('application.qaqc.tator.dropcam.routes.TatorRestClient')
-    @patch('application.qaqc.tator.dropcam.routes.init_tator_api', return_value=(None, None))
     def test_seafloor_images_check_renders_without_fetching_localizations(
             self,
             _mock_init_tator_api,
@@ -25,32 +25,63 @@ class TestDropcamSeafloorImagesCheck:
             mock_processor_client,
             client,
     ):
-        route_client = mock_route_client.return_value
-        route_client.get_sections.return_value = [
-            {'id': 10, 'name': 'deploy-10', 'path': 'Cruise.dscm.10'},
-            {'id': 11, 'name': 'deploy-11', 'path': 'Cruise.dscm.11'},
-        ]
-        route_client.get_medias_for_sections.return_value = [_media(1, 10, '120, 480'), _media(2, 11, '')]
-        processor_client = mock_processor_client.return_value
-        processor_client.get_section_by_id.side_effect = lambda section_id: {
-            'id': section_id,
-            'name': f'deploy-{section_id}',
-            'path': f'Cruise.dscm.{section_id}',
-        }
-
-        with client.session_transaction() as session:
-            session['tator_token'] = 'token'
-        response = client.get('/qaqc/tator/dropcam/check/seafloor-images?project=26&section=10&section=11')
+        response = _get_seafloor_images_check(
+            client,
+            mock_route_client,
+            mock_processor_client,
+            section_ids=[10, 11],
+            media=[_media(1, 10, '120, 480'), _media(2, 11, '')],
+        )
 
         assert response.status_code == 200
-        assert b'src="/tator/frame/1/120?preview=true"' in response.data
-        assert b'src="/tator/frame/1/480?preview=true"' in response.data
-        assert b'None recorded' in response.data  # deploy-11 has no seafloor image
+        mock_route_client.return_value.get_medias_for_sections.assert_called_once_with(26, [10, 11])
+        mock_processor_client.return_value.get_medias_for_sections.assert_not_called()
+        mock_processor_client.return_value.get_localizations.assert_not_called()
+
+    def test_several_deployments_get_one_row_each(
+            self,
+            _mock_init_tator_api,
+            mock_route_client,
+            mock_processor_client,
+            client,
+    ):
+        response = _get_seafloor_images_check(
+            client,
+            mock_route_client,
+            mock_processor_client,
+            section_ids=[10, 11],
+            media=[_media(1, 10, '120, 480'), _media(2, 11, '')],
+        )
+
+        assert response.data.count(b'<tr class="seafloorRow"') == 2
+        assert response.data.count(b'aria-label="Next seafloor image"') == 1  # arrows for deploy-10's two images
+        assert response.data.count(b'data-missing') == 1  # deploy-11 has no seafloor image
+        # every image waits in data-src so the page can load them in order
+        assert b'data-src="/tator/frame/1/120?preview=true"' in response.data
+        assert b'data-src="/tator/frame/1/480?preview=true"' in response.data
+        assert b' src="/tator/frame/' not in response.data
         assert b'data-media-id="1"' in response.data  # what the delete button sends
         assert b'120, 480' in response.data  # raw value shown for troubleshooting
-        route_client.get_medias_for_sections.assert_called_once_with(26, [10, 11])
-        processor_client.get_medias_for_sections.assert_not_called()
-        processor_client.get_localizations.assert_not_called()
+
+    def test_single_deployment_lists_every_image_in_its_own_row(
+            self,
+            _mock_init_tator_api,
+            mock_route_client,
+            mock_processor_client,
+            client,
+    ):
+        response = _get_seafloor_images_check(
+            client,
+            mock_route_client,
+            mock_processor_client,
+            section_ids=[10],
+            media=[_media(1, 10, '120, 480'), _media(2, 10, 'see notes')],
+        )
+
+        assert response.data.count(b'<tr class="seafloorRow"') == 3  # one row per image, plus the invalid value
+        assert response.data.count(b'class="seafloorSlide"') == 2
+        assert b'aria-label="Next seafloor image"' not in response.data
+        assert b'see notes' in response.data
 
 
 @patch('application.qaqc.tator.dropcam.routes.TatorRestClient')
@@ -118,3 +149,21 @@ class TestDeleteSeafloorImage:
 def _log_in(client):
     with client.session_transaction() as session:
         session['tator_token'] = 'token'
+
+
+def _get_seafloor_images_check(client, mock_route_client, mock_processor_client, *, section_ids, media):
+    route_client = mock_route_client.return_value
+    route_client.get_sections.return_value = [
+        {'id': section_id, 'name': f'deploy-{section_id}', 'path': f'Cruise.dscm.{section_id}'}
+        for section_id in section_ids
+    ]
+    route_client.get_medias_for_sections.return_value = media
+    mock_processor_client.return_value.get_section_by_id.side_effect = lambda section_id: {
+        'id': section_id,
+        'name': f'deploy-{section_id}',
+        'path': f'Cruise.dscm.{section_id}',
+    }
+    with client.session_transaction() as session:
+        session['tator_token'] = 'token'
+    sections = '&'.join(f'section={section_id}' for section_id in section_ids)
+    return client.get(f'/qaqc/tator/dropcam/check/seafloor-images?project=26&{sections}')
