@@ -1,20 +1,111 @@
 {% extends "base.html" %}
 {% block title %}{{ data.tab_title }} | DARC QA/QC{% endblock title %}
 {% block content %}
-{% macro info_row(label, value) %}
+{% macro info_row(label, value, value_class='') %}
 <div class="row">
     <div class="col-4">{{ label }}</div>
-    <div class="col values">{{ value }}<br></div>
+    <div class="col values {{ value_class }}">{{ value }}<br></div>
 </div>
 {% endmacro %}
-{% macro missing_row(deployment_name) %}
-<tr data-deployment="{{ deployment_name }}" data-missing="1">
-    <td class="ps-5 small text-start align-middle warningText">
+{# one table row. Its images are slides: the first is shown and the arrows flip through the rest #}
+{% macro seafloor_row(deployment_name, images=[], invalid_values=[], missing=false) %}
+<tr class="seafloorRow" data-deployment="{{ deployment_name }}" {% if missing %}data-missing{% endif %}>
+    <td class="deploymentInfo ps-5 small text-start align-middle {{ 'warningText' if not images }}">
         {{ info_row('Deployment:', deployment_name) }}
-        {{ info_row('Seafloor Images:', 'None recorded') }}
+        <div class="missingInfo" {% if not missing %}hidden{% endif %}>
+            {{ info_row('Seafloor Images:', 'None recorded') }}
+        </div>
+        {% for image in images %}
+        <div class="seafloorSlideInfo" data-media-id="{{ image.media_id }}" {% if not loop.first %}hidden{% endif %}>
+            {{ info_row('Frame:', image.frame) }}
+            {{ info_row('Clip:', image.media_name) }}
+            {{ info_row('Seafloor Image:', '"' ~ image.raw_value ~ '"', 'rawValue') }}
+            <div class="row">
+                <div class="col-4">Image:</div>
+                <div class="col values"><span class="image-number"></span><br></div>
+            </div>
+            <div class="row mt-2">
+                <div class="col">
+                    <a class="editButton" href="{{ image.tator_url }}" target="_blank">View on Tator</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        {% for invalid_value in invalid_values %}
+        <div class="warningText {{ 'mt-3' if images or missing }}">
+            {{ info_row('Clip:', invalid_value.media_name) }}
+            {{ info_row('Seafloor Image:', '"' ~ invalid_value.raw_value ~ '"') }}
+            {{ info_row('Problem:', 'Not a list of frame numbers (e.g. "120, 480")') }}
+        </div>
+        {% endfor %}
     </td>
     <td class="text-center align-middle" style="width: 50%;">
-        <div class="m-auto d-flex align-items-center justify-content-center warningText" style="width: 580px; height: 326px; border: 1px dashed var(--darc-border);">
+        {% if images %}
+        <div class="seafloorCarousel position-relative d-inline-block">
+            {% for image in images %}
+            <div
+                class="seafloorSlide"
+                data-clip="{{ image.media_name }}"
+                data-frame="{{ image.frame }}"
+                data-media-id="{{ image.media_id }}"
+                {% if not loop.first %}hidden{% endif %}
+            >
+                {#
+                    a fixed size frame so the row doesn't change size while the image loads. Every image waits in
+                    data-src so the page can choose the order: each row's shown image first (rows on screen before
+                    the others), then the other slides of rows that have been on screen
+                #}
+                <div class="seafloorFrame">
+                    <span class="spinner-border opacity-50" role="status"><span class="visually-hidden">Loading...</span></span>
+                    <a class="w-100 h-100" href="{{ image.frame_url }}" target="_blank" hidden>
+                        <img
+                            class="w-100 h-100"
+                            data-src="{{ image.frame_url }}?preview=true"
+                            alt="{{ deployment_name }} seafloor image, frame {{ image.frame }}"
+                        />
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+            {% if images|length > 1 %}
+            <button
+                type="button"
+                class="carouselButton btn btn-dark rounded-circle d-flex p-2 position-absolute top-50 start-0 translate-middle-y ms-2"
+                title="Previous seafloor image"
+                aria-label="Previous seafloor image"
+                data-step="-1"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-left" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/>
+                </svg>
+            </button>
+            <button
+                type="button"
+                class="carouselButton btn btn-dark rounded-circle d-flex p-2 position-absolute top-50 end-0 translate-middle-y me-2"
+                title="Next seafloor image"
+                aria-label="Next seafloor image"
+                data-step="1"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-chevron-right" viewBox="0 0 16 16">
+                    <path fill-rule="evenodd" d="M4.646 1.646a.5.5 0 0 1 .708 0l6 6a.5.5 0 0 1 0 .708l-6 6a.5.5 0 0 1-.708-.708L10.293 8 4.646 2.354a.5.5 0 0 1 0-.708"/>
+                </svg>
+            </button>
+            {% endif %}
+            <button
+                type="button"
+                class="trashButton position-absolute top-0 end-0 m-2"
+                title="Delete seafloor image"
+                aria-label="Delete seafloor image"
+                data-bs-toggle="modal"
+                data-bs-target="#deleteSeafloorImageModal"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3" viewBox="0 0 16 16">
+                    <path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47M8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"/>
+                </svg>
+            </button>
+        </div>
+        {% endif %}
+        <div class="seafloorFrame missingImage m-auto warningText" {% if not missing %}hidden{% endif %}>
             No seafloor image recorded
         </div>
     </td>
@@ -48,71 +139,30 @@
                 </tr>
             </thead>
             <tbody id="seafloorImageRows">
-            {% for deployment_name, deployment in deployments|dictsort %}
+            {% if deployments|length > 1 %}
+                {# several deployments: one row per deployment, with the arrows to flip through its images #}
+                {% for deployment_name, deployment in deployments|dictsort %}
+                {{ seafloor_row(
+                    deployment_name,
+                    images=deployment.images,
+                    invalid_values=deployment.invalid_values,
+                    missing=deployment.missing,
+                ) }}
+                {% endfor %}
+            {% else %}
+                {# one deployment: every image gets its own row #}
+                {% for deployment_name, deployment in deployments.items() %}
                 {% for invalid_value in deployment.invalid_values %}
-                <tr data-deployment="{{ deployment_name }}">
-                    <td class="ps-5 small text-start align-middle warningText">
-                        {{ info_row('Deployment:', deployment_name) }}
-                        {{ info_row('Clip:', invalid_value.media_name) }}
-                        {{ info_row('Seafloor Image:', '"' ~ invalid_value.raw_value ~ '"') }}
-                        {{ info_row('Problem:', 'Not a list of frame numbers (e.g. "120, 480")') }}
-                    </td>
-                    <td></td>
-                </tr>
+                {{ seafloor_row(deployment_name, invalid_values=[invalid_value]) }}
                 {% endfor %}
                 {% if deployment.missing %}
-                {{ missing_row(deployment_name) }}
+                {{ seafloor_row(deployment_name, missing=true) }}
                 {% endif %}
                 {% for image in deployment.images %}
-                <tr
-                    data-deployment="{{ deployment_name }}"
-                    data-clip="{{ image.media_name }}"
-                    data-frame="{{ image.frame }}"
-                    data-media-id="{{ image.media_id }}"
-                >
-                    <td class="ps-5 small text-start align-middle">
-                        {{ info_row('Deployment:', deployment_name) }}
-                        {{ info_row('Frame:', image.frame) }}
-                        {{ info_row('Clip:', image.media_name) }}
-                        {{ info_row('Seafloor Image:', '"' ~ image.raw_value ~ '"') }}
-                        <div class="row">
-                            <div class="col-4">Image:</div>
-                            <div class="col values"><span class="image-number">{{ loop.index }} of {{ loop.length }}</span><br></div>
-                        </div>
-                        <div class="row mt-2">
-                            <div class="col">
-                                <a class="editButton" href="{{ image.tator_url }}" target="_blank">View on Tator</a>
-                            </div>
-                        </div>
-                    </td>
-                    <td class="text-center" style="width: 50%;">
-                        <div class="position-relative d-inline-block">
-                            <a href="{{ image.frame_url }}" target="_blank">
-                                <img
-                                    src="{{ image.frame_url }}?preview=true"
-                                    class="d-block"
-                                    style="width: 580px;"
-                                    alt="{{ deployment_name }} seafloor image, frame {{ image.frame }}"
-                                    loading="lazy"
-                                />
-                            </a>
-                            <button
-                                type="button"
-                                class="trashButton position-absolute top-0 end-0 m-2"
-                                title="Delete seafloor image"
-                                aria-label="Delete seafloor image"
-                                data-bs-toggle="modal"
-                                data-bs-target="#deleteSeafloorImageModal"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash3" viewBox="0 0 16 16">
-                                    <path d="M6.5 1h3a.5.5 0 0 1 .5.5v1H6v-1a.5.5 0 0 1 .5-.5M11 2.5v-1A1.5 1.5 0 0 0 9.5 0h-3A1.5 1.5 0 0 0 5 1.5v1H1.5a.5.5 0 0 0 0 1h.538l.853 10.66A2 2 0 0 0 4.885 16h6.23a2 2 0 0 0 1.994-1.84l.853-10.66h.538a.5.5 0 0 0 0-1zm1.958 1-.846 10.58a1 1 0 0 1-.997.92h-6.23a1 1 0 0 1-.997-.92L3.042 3.5zm-7.487 1a.5.5 0 0 1 .528.47l.5 8.5a.5.5 0 0 1-.998.06L5 5.03a.5.5 0 0 1 .47-.53Zm5.058 0a.5.5 0 0 1 .47.53l-.5 8.5a.5.5 0 1 1-.998-.06l.5-8.5a.5.5 0 0 1 .528-.47M8 4.5a.5.5 0 0 1 .5.5v8.5a.5.5 0 0 1-1 0V5a.5.5 0 0 1 .5-.5"/>
-                                </svg>
-                            </button>
-                        </div>
-                    </td>
-                </tr>
+                {{ seafloor_row(deployment_name, images=[image]) }}
                 {% endfor %}
-            {% endfor %}
+                {% endfor %}
+            {% endif %}
             </tbody>
         </table>
     </div>
@@ -122,9 +172,6 @@
     </div>
     {% endif %}
 </div>
-<template id="missingRowTemplate">
-    {{ missing_row('') }}
-</template>
 <div class="modal fade" id="deleteSeafloorImageModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <form id="deleteSeafloorImageForm" autocomplete="off">
