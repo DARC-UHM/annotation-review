@@ -23,6 +23,7 @@ document.addEventListener('DOMContentLoaded',  (event) => {
         $('#404').hide();
     }
 
+    $('#checkCount').text(Object.keys(checklist).length);
     for (const checkbox of Object.keys(checklist)) { // checklist was passed from the server
         const checkboxName = getCheckboxName(checkbox);
         $(`#${checkboxName}`).html(updateCheckbox(checklist[checkbox]));

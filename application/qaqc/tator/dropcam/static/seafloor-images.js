@@ -36,7 +36,7 @@ async function deleteSeafloorImage(row) {
     const { mediaId, frame, clip } = row.dataset;
     $('#deleteSeafloorImageButton').prop('disabled', true);
     try {
-        const res = await fetch(`/tator/media/${mediaId}/seafloor-image/${frame}`, { method: 'DELETE' });
+        const res = await fetch(`/qaqc/tator/dropcam/media/${mediaId}/seafloor-image/${frame}`, { method: 'DELETE' });
         const body = await res.json().catch(() => ({}));
         if (res.ok) {
             removeImageRow(row);
@@ -57,6 +57,7 @@ async function deleteSeafloorImage(row) {
 }
 
 $(document).ready(() => {
+    updateCounts();
     let rowToDelete = null;
     $('#deleteSeafloorImageModal').on('show.bs.modal', (event) => {
         rowToDelete = event.relatedTarget.closest('tr');
