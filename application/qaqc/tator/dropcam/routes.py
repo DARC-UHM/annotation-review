@@ -6,6 +6,7 @@ Dropcam (dscm) QA/QC endpoints
 /qaqc/tator/dropcam/attracted-list [GET]
 /qaqc/tator/dropcam/attracted [POST]
 /qaqc/tator/dropcam/attracted/<concept> [PATCH, DELETE]
+/qaqc/tator/dropcam/media/<media_id>/seafloor-image/<frame> [DELETE]
 """
 from io import BytesIO
 
@@ -13,10 +14,12 @@ import requests
 from flask import current_app, flash, redirect, render_template, request, send_file, session
 
 from . import dropcam_qaqc_bp
+from application.tator.seafloor_image import SEAFLOOR_IMAGE_ATTRIBUTE, remove_seafloor_frame
 from application.tator.tator_dropcam_qaqc_processor import TatorDropcamQaqcProcessor
 from application.tator.tator_rest_client import TatorRestClient
 from application.tator.tator_type import TatorLocalizationType
 from application.qaqc.tator.util import init_tator_api, get_comments_and_image_refs, get_counts
+from application.util.constants import TERM_NORMAL, TERM_RED
 
 
 # TODO cache this or at least call on different threads
@@ -264,3 +267,23 @@ def delete_attracted(concept):
         flash(f'Deleted {concept}', 'success')
     return res.json(), res.status_code
 
+
+# remove one frame from a clip's "Seafloor Image" value (from the seafloor images check)
+@dropcam_qaqc_bp.delete('/media/<int:media_id>/seafloor-image/<int:frame>')
+def delete_seafloor_image(media_id, frame):
+    if not session.get('tator_token'):
+        return {'error': 'Not logged in to Tator'}, 401
+    tator_client = TatorRestClient(current_app.config.get('TATOR_URL'), session['tator_token'])
+    try:
+        # re-read the value from Tator instead of trusting the page, which could be stale if the clip was edited since
+        media = tator_client.get_media_by_id(media_id)
+        try:
+            new_value = remove_seafloor_frame(media['attributes'].get(SEAFLOOR_IMAGE_ATTRIBUTE), frame)
+        except ValueError:
+            return {'error': f'Frame {frame} is no longer a seafloor image for {media["name"]}'}, 409
+        tator_client.update_media_attributes(media_id, {SEAFLOOR_IMAGE_ATTRIBUTE: new_value})
+    except requests.HTTPError as e:
+        print(f'{TERM_RED}ERROR: Unable to remove seafloor image frame {frame} from media {media_id}:{TERM_NORMAL} {e}')
+        return {'error': 'Unable to update Tator'}, e.response.status_code if e.response is not None else 500
+    print(f'Removed seafloor image frame {frame} from {media["name"]}')
+    return {'seafloor_image': new_value}, 200

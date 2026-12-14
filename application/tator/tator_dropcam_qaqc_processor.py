@@ -1,18 +1,16 @@
 import datetime
 import math
-import re
 import sys
 
 from flask import session
 
+from application.tator.seafloor_image import SEAFLOOR_IMAGE_ATTRIBUTE, parse_seafloor_frames
 from application.tator.tator_base_qaqc_processor import TatorBaseQaqcProcessor
 from application.util.constants import TERM_NORMAL, TERM_RED, TERM_YELLOW
 from application.tator.tator_type import TatorLocalizationType
 
 
 class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
-    SEAFLOOR_IMAGE_ATTRIBUTE = 'Seafloor Image'
-
     def __init__(
             self,
             project_id: int,
@@ -286,8 +284,8 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
         """
         Finds every seafloor image frame recorded in the "Seafloor Image" media attribute, grouped by deployment.
         A deployment is marked as missing if none of its clips have a seafloor image. A clip can list several frames
-        (e.g. when the camera rotates on station). Values that contain no frame numbers are kept as invalid so they
-        can be fixed instead of silently disappearing.
+        (e.g. when the camera rotates on station). Values that aren't a list of frame numbers are kept as invalid so
+        they can be fixed instead of silently disappearing.
         """
         media_by_section = self._group_media_by_section(media_list)
         seafloor_images = {}
@@ -295,13 +293,17 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
             images = []
             invalid_values = []
             for media in media_by_section.get(int(section.section_id), []):
-                frames, invalid_value = self._parse_seafloor_frames(media['attributes'].get(self.SEAFLOOR_IMAGE_ATTRIBUTE))
-                if invalid_value:
-                    invalid_values.append({'media_name': media['name'], 'raw_value': invalid_value})
+                raw_value = media['attributes'].get(SEAFLOOR_IMAGE_ATTRIBUTE)
+                try:
+                    frames = parse_seafloor_frames(raw_value)
+                except ValueError:
+                    invalid_values.append({'media_name': media['name'], 'raw_value': raw_value})
+                    continue
                 for frame in frames:
                     images.append({
                         'media_id': media['id'],
                         'media_name': media['name'],
+                        'raw_value': raw_value,
                         'frame': frame,
                         'frame_url': f'/tator/frame/{media["id"]}/{frame}',
                         'tator_url': f'{self.tator_url}/{self.project_id}/annotation/{media["id"]}?frame={frame}',
@@ -314,19 +316,6 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
             }
             print(f'Found {len(images)} seafloor images for {section.deployment_name}')
         self.final_records = seafloor_images
-
-    @classmethod
-    def remove_seafloor_frame(cls, raw_value, frame: int) -> str | None:
-        """
-        Returns the "Seafloor Image" value with the given frame taken out, e.g. removing 480 from "120, 480" gives "120",
-        and removing the last frame gives "". Returns None if the value doesn't have that frame (e.g. someone already
-        removed it). The remaining frames are written back as a comma separated list.
-        """
-        frames, _ = cls._parse_seafloor_frames(raw_value)
-        if frame not in frames:
-            return None
-        frames.remove(frame)  # only the first match, so a frame entered twice still has one row left on the page
-        return ', '.join(str(remaining_frame) for remaining_frame in frames)
 
     def get_summary(self):
         self.fetch_start_times()
@@ -384,21 +373,3 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
             )
             for section in self.sections
         }
-
-    @staticmethod
-    def _parse_seafloor_frames(raw_value) -> tuple[list[int], str | None]:
-        """
-        Returns (frames, invalid_value). Pulls every frame number out of the value, e.g. "1234", "1234, 5678", or
-        "1234 5678". Blank values have no frames. Non-blank values without any frame numbers are returned as invalid.
-        """
-        if raw_value is None:
-            return [], None
-        if isinstance(raw_value, int):
-            return [raw_value], None
-        value = str(raw_value).strip()
-        if value in ['', '-', '--']:
-            return [], None
-        frames = [int(frame) for frame in re.findall(r'\d+', value)]
-        if not frames:
-            return [], value
-        return frames, None

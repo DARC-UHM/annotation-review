@@ -668,6 +668,7 @@ class TestTatorDropcamQaqcProcessor:
                 'images': [{
                     'media_id': 100,
                     'media_name': 'clip_a',
+                    'raw_value': '120',
                     'frame': 120,
                     'frame_url': '/tator/frame/100/120',
                     'tator_url': f'{TATOR_URL}/1/annotation/100?frame=120',
@@ -679,6 +680,7 @@ class TestTatorDropcamQaqcProcessor:
                 'images': [{
                     'media_id': 200,
                     'media_name': 'clip_b',
+                    'raw_value': '450',
                     'frame': 450,
                     'frame_url': '/tator/frame/200/450',
                     'tator_url': f'{TATOR_URL}/1/annotation/200?frame=450',
@@ -749,23 +751,8 @@ class TestTatorDropcamQaqcProcessor:
         assert tator_qaqc_processor.final_records['Section_1']['images'][0]['media_id'] == 100
         assert tator_qaqc_processor.final_records['Section_2']['images'][0]['media_id'] == 200
 
-    @pytest.mark.parametrize('raw_value, frame, expected', [
-        ('120, 480', 480, '120'),
-        ('120 480 900', 480, '120, 900'),
-        ('120', 120, ''),
-        (120, 120, ''),
-        ('120, 120', 120, '120'),  # a frame entered twice loses one copy, matching the one row deleted on the page
-    ])
-    def test_remove_seafloor_frame(self, raw_value, frame, expected):
-        assert TatorDropcamQaqcProcessor.remove_seafloor_frame(raw_value, frame) == expected
-
-    @pytest.mark.parametrize('raw_value', ['120', '', None, 'blurry'])
-    def test_remove_seafloor_frame_returns_none_when_frame_is_not_in_value(self, raw_value):
-        assert TatorDropcamQaqcProcessor.remove_seafloor_frame(raw_value, 480) is None
-
 
 def _seafloor_media(*, media_id=100, name='clip', section_id=1, seafloor_image=None):
     media = make_media(media_id=media_id, name=name, extra_attributes={'Seafloor Image': seafloor_image})
     media['primary_section'] = section_id
     return media
-

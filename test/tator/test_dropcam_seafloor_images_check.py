@@ -47,19 +47,20 @@ class TestDropcamSeafloorImagesCheck:
         assert b'src="/tator/frame/1/480?preview=true"' in response.data
         assert b'None recorded' in response.data  # deploy-11 has no seafloor image
         assert b'data-media-id="1"' in response.data  # what the delete button sends
+        assert b'120, 480' in response.data  # raw value shown for troubleshooting
         route_client.get_medias_for_sections.assert_called_once_with(26, [10, 11])
         processor_client.get_medias_for_sections.assert_not_called()
         processor_client.get_localizations.assert_not_called()
 
 
-@patch('application.tator.routes.TatorRestClient')
+@patch('application.qaqc.tator.dropcam.routes.TatorRestClient')
 class TestDeleteSeafloorImage:
     def test_writes_back_the_remaining_frames(self, mock_client, client):
         tator_client = mock_client.return_value
         tator_client.get_media_by_id.return_value = _media(1, 10, '120, 480')
         _log_in(client)
 
-        response = client.delete('/tator/media/1/seafloor-image/480')
+        response = client.delete('/qaqc/tator/dropcam/media/1/seafloor-image/480')
 
         assert response.status_code == 200
         assert response.json == {'seafloor_image': '120'}
@@ -70,7 +71,7 @@ class TestDeleteSeafloorImage:
         tator_client.get_media_by_id.return_value = _media(1, 10, '480')
         _log_in(client)
 
-        response = client.delete('/tator/media/1/seafloor-image/480')
+        response = client.delete('/qaqc/tator/dropcam/media/1/seafloor-image/480')
 
         assert response.status_code == 200
         tator_client.update_media_attributes.assert_called_once_with(1, {'Seafloor Image': ''})
@@ -80,10 +81,20 @@ class TestDeleteSeafloorImage:
         tator_client.get_media_by_id.return_value = _media(1, 10, '120')
         _log_in(client)
 
-        response = client.delete('/tator/media/1/seafloor-image/480')
+        response = client.delete('/qaqc/tator/dropcam/media/1/seafloor-image/480')
 
         assert response.status_code == 409
         assert response.json == {'error': 'Frame 480 is no longer a seafloor image for clip-1'}
+        tator_client.update_media_attributes.assert_not_called()
+
+    def test_returns_conflict_without_updating_when_value_is_not_a_list_of_frames(self, mock_client, client):
+        tator_client = mock_client.return_value
+        tator_client.get_media_by_id.return_value = _media(1, 10, '480 | camera bounce')
+        _log_in(client)
+
+        response = client.delete('/qaqc/tator/dropcam/media/1/seafloor-image/480')
+
+        assert response.status_code == 409
         tator_client.update_media_attributes.assert_not_called()
 
     def test_passes_through_tator_error_status(self, mock_client, client):
@@ -92,13 +103,13 @@ class TestDeleteSeafloorImage:
         tator_client.update_media_attributes.side_effect = requests.HTTPError(response=MagicMock(status_code=403))
         _log_in(client)
 
-        response = client.delete('/tator/media/1/seafloor-image/480')
+        response = client.delete('/qaqc/tator/dropcam/media/1/seafloor-image/480')
 
         assert response.status_code == 403
         assert response.json == {'error': 'Unable to update Tator'}
 
     def test_requires_tator_login(self, mock_client, client):
-        response = client.delete('/tator/media/1/seafloor-image/480')
+        response = client.delete('/qaqc/tator/dropcam/media/1/seafloor-image/480')
 
         assert response.status_code == 401
         mock_client.assert_not_called()
