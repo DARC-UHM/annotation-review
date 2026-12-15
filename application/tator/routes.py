@@ -52,7 +52,7 @@ def check_tator_token():
         )
         print(f'Your Tator token: {session["tator_token"]}')
         return {'username': api.whoami().username}, 200
-    except tator.openapi.tator_openapi.exceptions.ApiException:
+    except tator.exceptions.ApiException:
         return {}, 400
 
 
@@ -137,7 +137,7 @@ def tator_sections():
                     else:
                         folder_data.sort(key=lambda x: x['name'])
         return list(sections.values()), 200
-    except tator.openapi.tator_openapi.exceptions.ApiException as e:
+    except tator.exceptions.ApiException as e:
         print(f'{TERM_RED}ERROR: Unable to fetch Tator sections:{TERM_NORMAL} {e}')
         return {'500': 'Error fetching Tator sections'}, 500
 
@@ -221,7 +221,7 @@ def update_tator_localization():
                     attributes=this_attributes,
                 )
             )
-    except tator.openapi.tator_openapi.exceptions.ApiException as e:
+    except tator.exceptions.ApiException as e:
         print(f'{TERM_RED}ERROR: Unable to update Tator localization:{TERM_NORMAL} {e.body}')
         return {}, 500
     return {}, 200
@@ -247,6 +247,6 @@ def update_tator_localization_image():
                     },
                 )
             )
-    except tator.openapi.tator_openapi.exceptions.ApiException:
+    except tator.exceptions.ApiException:
         return {}, 500
     return {}, 200

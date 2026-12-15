@@ -34,7 +34,7 @@ def get_external_review():
                 host=current_app.config.get('TATOR_URL'),
                 token=session['tator_token'],
             )
-        except tator.openapi.tator_openapi.exceptions.ApiException:
+        except tator.exceptions.ApiException:
             flash('Error connecting to Tator', 'danger')
             return redirect('/')
     try:

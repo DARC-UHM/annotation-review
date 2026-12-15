@@ -15,7 +15,7 @@ def init_tator_api():
             token=session['tator_token'],
         )
         return api, None
-    except tator.openapi.tator_openapi.exceptions.ApiException as e:
+    except tator.exceptions.ApiException as e:
         flash(json.loads(e.body)['message'], 'danger')
         return None, redirect('/')
 

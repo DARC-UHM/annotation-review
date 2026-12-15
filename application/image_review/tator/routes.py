@@ -37,7 +37,7 @@ def tator_image_review():
         )
         localization_processor.fetch_localizations()
         localization_processor.process_records()
-    except tator.openapi.tator_openapi.exceptions.ApiException as e:
+    except tator.exceptions.ApiException as e:
         flash(json.loads(e.body)['message'], 'danger')
         return redirect('/')
     comments = {}
