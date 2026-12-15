@@ -24,6 +24,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         attracted_dict = {'Either': 2, 'NeverAttracted': 0, 'AlwaysAttracted': 1}
         tator_qaqc_processor.sections[0].localizations = [
@@ -96,6 +97,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # same scientific name, different qualifier -> both flagged
@@ -166,6 +168,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # non-target reason but still marked attracted -> flagged
@@ -211,6 +214,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         media_id = 100
         media = make_media(media_id=media_id, arrival='300')
@@ -228,6 +232,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         media = make_media(arrival='Not observed')
 
@@ -242,6 +247,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         media = make_media(start_time=None, arrival='100')
 
@@ -257,6 +263,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         media_id = 100
         media = make_media(media_id=media_id)  # no 'Arrival'
@@ -273,6 +280,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         media_id = 100
         # pre-cached from an earlier fetch, deliberately different from this media's own Start Time attribute
@@ -296,6 +304,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         media = make_media(arrival='unparseable!')
 
@@ -313,6 +322,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # box at 2s - processed first, but not the earliest sighting
@@ -370,6 +380,7 @@ class TestTatorDropcamQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -653,7 +664,12 @@ class TestTatorDropcamQaqcProcessor:
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
     def test_get_seafloor_images_groups_frames_by_deployment(self, fake_session):
-        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1', '2'], tator_url=TATOR_URL)
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(
+            project_id=1,
+            section_ids=['1', '2'],
+            tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
+        )
         media_list = [
             _seafloor_media(media_id=100, name='clip_a', section_id=1, seafloor_image='120'),
             _seafloor_media(media_id=200, name='clip_b', section_id=2, seafloor_image='450'),
@@ -692,7 +708,12 @@ class TestTatorDropcamQaqcProcessor:
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
     def test_get_seafloor_images_splits_multiple_frames_from_one_value(self, fake_session):
-        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1'], tator_url=TATOR_URL)
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(
+            project_id=1,
+            section_ids=['1'],
+            tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
+        )
         media_list = [_seafloor_media(seafloor_image='900, 300 600')]
 
         tator_qaqc_processor.get_seafloor_images(media_list)
@@ -702,7 +723,12 @@ class TestTatorDropcamQaqcProcessor:
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
     def test_get_seafloor_images_marks_deployment_missing_when_no_frames(self, fake_session):
-        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1'], tator_url=TATOR_URL)
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(
+            project_id=1,
+            section_ids=['1'],
+            tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
+        )
         media_list = [
             _seafloor_media(media_id=100, seafloor_image=''),
             _seafloor_media(media_id=200, seafloor_image=None),
@@ -714,7 +740,12 @@ class TestTatorDropcamQaqcProcessor:
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
     def test_get_seafloor_images_marks_deployment_missing_when_it_has_no_media(self, fake_session):
-        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1', '2'], tator_url=TATOR_URL)
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(
+            project_id=1,
+            section_ids=['1', '2'],
+            tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
+        )
         media_list = [_seafloor_media(section_id=1, seafloor_image='120')]
 
         tator_qaqc_processor.get_seafloor_images(media_list)
@@ -723,7 +754,12 @@ class TestTatorDropcamQaqcProcessor:
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
     def test_get_seafloor_images_keeps_unparseable_value_as_invalid(self, fake_session):
-        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1'], tator_url=TATOR_URL)
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(
+            project_id=1,
+            section_ids=['1'],
+            tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
+        )
         media_list = [_seafloor_media(name='clip_a', seafloor_image='see notes')]
 
         tator_qaqc_processor.get_seafloor_images(media_list)
@@ -736,7 +772,12 @@ class TestTatorDropcamQaqcProcessor:
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
     def test_get_seafloor_images_fetches_media_per_section_when_primary_section_is_missing(self, fake_session):
-        tator_qaqc_processor = TatorDropcamQaqcProcessor(project_id=1, section_ids=['1', '2'], tator_url=TATOR_URL)
+        tator_qaqc_processor = TatorDropcamQaqcProcessor(
+            project_id=1,
+            section_ids=['1', '2'],
+            tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
+        )
         section_1_media = _seafloor_media(media_id=100, section_id=None, seafloor_image='120')
         section_2_media = _seafloor_media(media_id=200, section_id=None, seafloor_image='450')
 

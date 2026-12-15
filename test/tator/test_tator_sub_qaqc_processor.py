@@ -5,7 +5,7 @@ import pytest
 from application.tator.tator_rest_client import TatorRestClient
 from application.tator.tator_sub_qaqc_processor import TatorSubQaqcProcessor
 from application.tator.tator_type import TatorLocalizationType
-from test.tator.conftest import TATOR_URL, formatted_start_time, make_localization, make_media, mock_get_section_by_id
+from test.tator.conftest import DARC_REVIEW_URL, TATOR_URL, formatted_start_time, make_localization, make_media, mock_get_section_by_id
 
 
 @pytest.mark.usefixtures('mock_phylogeny_cache')
@@ -16,6 +16,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # fully populated -> not flagged
@@ -72,6 +73,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
 
         def fake_fetch_worms(self, scientific_name):
@@ -152,6 +154,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # upon matches the current substrate -> not flagged
@@ -253,6 +256,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -287,6 +291,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # the host itself
@@ -358,6 +363,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -397,6 +403,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -443,6 +450,7 @@ class TestTatorSubQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(

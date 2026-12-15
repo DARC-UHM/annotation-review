@@ -1,6 +1,9 @@
 from abc import abstractmethod, ABC
 
 import sys
+from typing import Optional
+
+import requests
 
 from application.tator.image_guide_presentation import ImageGuidePresentation
 from application.tator.tator_localization_processor import TatorLocalizationProcessor
@@ -17,8 +20,8 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         project_id: int,
         section_ids: list[str],
         tator_url: str,
-        darc_review_url: str = None,
-        media_list: list[dict] = None,
+        darc_review_url: str,
+        media_list: Optional[list[dict]] = None,
     ):
         super().__init__(
             project_id=project_id,

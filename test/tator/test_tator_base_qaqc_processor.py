@@ -5,7 +5,7 @@ import pytest
 from application.tator.tator_base_qaqc_processor import TatorBaseQaqcProcessor
 from application.tator.tator_rest_client import TatorRestClient
 from application.tator.tator_type import TatorLocalizationType
-from test.tator.conftest import TATOR_URL, make_localization, mock_get_section_by_id
+from test.tator.conftest import DARC_REVIEW_URL, TATOR_URL, make_localization, mock_get_section_by_id
 
 
 class ConcreteQaqcProcessor(TatorBaseQaqcProcessor):
@@ -27,6 +27,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.phylogeny.data['PreCached'] = {}  # data already present in the cache
         tator_qaqc_processor.sections[0].localizations = [
@@ -74,6 +75,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.phylogeny.data['PreCachedTentative'] = {}  # already resolved before this check runs
         tator_qaqc_processor.sections[0].localizations = [
@@ -139,6 +141,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -164,6 +167,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # 'stet.' with no Reason attribute (flagged)
@@ -230,6 +234,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # tentative ID's phylogeny includes the observed scientific name as one of its ranks -> match
@@ -303,6 +308,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -362,6 +368,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -393,6 +400,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             make_localization(
@@ -437,6 +445,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # combo has a good image on another box -> neither box for this combo is flagged
@@ -500,6 +509,7 @@ class TestTatorBaseQaqcProcessor:
             project_id=1,
             section_ids=['1'],
             tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
             # plain scientific name already in image_refs -> not flagged

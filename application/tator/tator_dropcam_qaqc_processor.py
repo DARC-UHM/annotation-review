@@ -16,7 +16,7 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
             project_id: int,
             section_ids: list[str],
             tator_url: str,
-            darc_review_url: str = None,
+            darc_review_url: str,
     ):
         super().__init__(
             project_id=project_id,
