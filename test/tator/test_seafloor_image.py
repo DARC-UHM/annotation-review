@@ -6,6 +6,11 @@ from application.tator.seafloor_image import parse_seafloor_frames, remove_seafl
 class TestParseSeafloorFrames:
     @pytest.mark.parametrize('raw_value, expected', [
         ('1234', [1234]),
+        ('1234|5678', [1234, 5678]),  # the protocol's format
+        ('667 | 1461', [667, 1461]),
+        ('144|452 | 672', [144, 452, 672]),
+        ('1234;5678', [1234, 5678]),
+        ('1234; 5678', [1234, 5678]),
         ('1234, 5678', [1234, 5678]),
         ('1234 5678', [1234, 5678]),
         ('900, 300 600', [900, 300, 600]),
@@ -23,6 +28,8 @@ class TestParseSeafloorFrames:
         '1,234',  # could be frame 1234 or frames 1 and 234
         '123 | camera bounce 2 seconds later',
         '120, 480,',
+        '120|480|',
+        '120||480',
     ])
     def test_raises_for_values_that_are_not_a_list_of_frames(self, raw_value):
         with pytest.raises(ValueError):
@@ -31,10 +38,12 @@ class TestParseSeafloorFrames:
 
 class TestRemoveSeafloorFrame:
     @pytest.mark.parametrize('raw_value, frame, expected', [
-        ('120, 480', 480, '120'),
-        ('120 480 900', 480, '120, 900'),
+        ('120|480', 480, '120'),
+        ('120|480|900', 480, '120|900'),
+        ('120 | 480 | 900', 480, '120|900'),
+        ('120, 480, 900', 480, '120|900'),  # written back in the protocol's format
         ('120', 120, ''),
-        ('120, 120', 120, '120'),  # a frame entered twice loses one copy, matching the one row deleted on the page
+        ('120|120', 120, '120'),  # a frame entered twice loses one copy, matching the one row deleted on the page
     ])
     def test_returns_value_without_the_frame(self, raw_value, frame, expected):
         assert remove_seafloor_frame(raw_value, frame) == expected
