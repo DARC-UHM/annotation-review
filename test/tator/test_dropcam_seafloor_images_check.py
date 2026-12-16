@@ -30,7 +30,7 @@ class TestDropcamSeafloorImagesCheck:
             mock_route_client,
             mock_processor_client,
             section_ids=[10, 11],
-            media=[_media(1, 10, '120, 480'), _media(2, 11, '')],
+            media=[_media(1, 10, '120|480'), _media(2, 11, '')],
         )
 
         assert response.status_code == 200
@@ -50,7 +50,7 @@ class TestDropcamSeafloorImagesCheck:
             mock_route_client,
             mock_processor_client,
             section_ids=[10, 11],
-            media=[_media(1, 10, '120, 480'), _media(2, 11, '')],
+            media=[_media(1, 10, '120|480'), _media(2, 11, '')],
         )
 
         assert response.data.count(b'<tr class="seafloorRow"') == 2
@@ -61,7 +61,7 @@ class TestDropcamSeafloorImagesCheck:
         assert b'data-src="/tator/frame/1/480?preview=true"' in response.data
         assert b' src="/tator/frame/' not in response.data
         assert b'data-media-id="1"' in response.data  # what the delete button sends
-        assert b'120, 480' in response.data  # raw value shown for troubleshooting
+        assert b'120|480' in response.data  # raw value shown for troubleshooting
 
     def test_single_deployment_lists_every_image_in_its_own_row(
             self,
@@ -75,7 +75,7 @@ class TestDropcamSeafloorImagesCheck:
             mock_route_client,
             mock_processor_client,
             section_ids=[10],
-            media=[_media(1, 10, '120, 480'), _media(2, 10, 'see notes')],
+            media=[_media(1, 10, '120|480'), _media(2, 10, 'see notes')],
         )
 
         assert response.data.count(b'<tr class="seafloorRow"') == 3  # one row per image, plus the invalid value
@@ -88,14 +88,14 @@ class TestDropcamSeafloorImagesCheck:
 class TestDeleteSeafloorImage:
     def test_writes_back_the_remaining_frames(self, mock_client, client):
         tator_client = mock_client.return_value
-        tator_client.get_media_by_id.return_value = _media(1, 10, '120, 480')
+        tator_client.get_media_by_id.return_value = _media(1, 10, '120|480|900')
         _log_in(client)
 
         response = client.delete('/qaqc/tator/dropcam/media/1/seafloor-image/480')
 
         assert response.status_code == 200
-        assert response.json == {'seafloor_image': '120'}
-        tator_client.update_media_attributes.assert_called_once_with(1, {'Seafloor Image': '120'})
+        assert response.json == {'seafloor_image': '120|900'}
+        tator_client.update_media_attributes.assert_called_once_with(1, {'Seafloor Image': '120|900'})
 
     def test_clears_the_value_when_removing_the_last_frame(self, mock_client, client):
         tator_client = mock_client.return_value

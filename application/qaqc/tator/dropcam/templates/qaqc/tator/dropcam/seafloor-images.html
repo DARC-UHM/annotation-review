@@ -35,7 +35,7 @@
         <div class="warningText {{ 'mt-3' if images or missing }}">
             {{ info_row('Clip:', invalid_value.media_name) }}
             {{ info_row('Seafloor Image:', '"' ~ invalid_value.raw_value ~ '"') }}
-            {{ info_row('Problem:', 'Not a list of frame numbers (e.g. "120, 480")') }}
+            {{ info_row('Problem:', 'Not a list of frame numbers (e.g. "120|480")') }}
         </div>
         {% endfor %}
     </td>
