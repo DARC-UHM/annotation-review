@@ -431,11 +431,12 @@ class TestTatorBaseQaqcProcessor:
 
         with patch('application.tator.tator_base_qaqc_processor.ImageGuidePresentation') as mock_presentation_cls:
             mock_presentation_cls.return_value.build.return_value = 'a real cool presentation'
-            result = tator_qaqc_processor.download_image_guide()
+            result = tator_qaqc_processor.download_image_guide(reviewers=['Jeff Drazen'])
 
         assert len(tator_qaqc_processor.final_records) == 2
         assert tator_qaqc_processor.final_records[0]['observation_uuid'] == 1
         assert tator_qaqc_processor.final_records[1]['observation_uuid'] == 3
+        mock_presentation_cls.assert_called_once_with(tator_qaqc_processor.tator_client, reviewers=['Jeff Drazen'])
         mock_presentation_cls.return_value.build.assert_called_once_with(tator_qaqc_processor.final_records)
         assert result == 'a real cool presentation'
 

@@ -13,7 +13,7 @@ from application.tator.tator_sub_qaqc_processor import TatorSubQaqcProcessor
 from . import sub_qaqc_bp
 from application.tator.tator_rest_client import TatorRestClient
 from application.tator.tator_type import TatorLocalizationType
-from application.qaqc.tator.util import init_tator_api, get_comments_and_image_refs, get_counts
+from application.qaqc.tator.util import init_tator_api, get_comments_and_image_refs, get_counts, get_responding_reviewers
 
 
 # TODO cache this or at least call on different threads
@@ -224,8 +224,16 @@ def sub_qaqc(check):
             data['media_id_names'] = {media['id']: media['name'] for media in media_list}
             return render_template('qaqc/tator/qaqc-tables.html', data=data)
         case 'image-guide':
+            # a dive's exploratory and transect sections can share a name, and the user can pick specific media, so the
+            # deployment names alone could include reviewers for images that aren't part of this guide
+            observation_uuids = {
+                localization['elemental_id']
+                for section in qaqc_annos.sections
+                for localization in section.localizations
+            }
+            reviewers = get_responding_reviewers(deployment_names, observation_uuids)
             presentation_data = BytesIO()
-            qaqc_annos.download_image_guide().save(presentation_data)
+            qaqc_annos.download_image_guide(reviewers=reviewers).save(presentation_data)
             presentation_data.seek(0)
             return send_file(presentation_data, as_attachment=True, download_name=f'{tab_title} Sub Image Guide {title_suffix}.pptx')
         case _:

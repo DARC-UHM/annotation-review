@@ -18,6 +18,7 @@ class ImageGuidePresentation:
     """
     Builds a PowerPoint image guide from a list of processed Tator localization records.
     Six images per slide (3x2 grid), each with a black header bar, grouped by phylum.
+    If there are any reviewers, the first slide is a list of their names.
     """
 
     IMAGE_ASPECT_RATIO = 16 / 9
@@ -28,13 +29,17 @@ class ImageGuidePresentation:
     BORDER_WIDTH = Pt(1.5)
     MAX_FETCH_WORKERS = 12
 
-    def __init__(self, tator_client: TatorRestClient):
+    def __init__(self, tator_client: TatorRestClient, reviewers: list[str]):
         self.tator_client = tator_client
+        self.reviewers = reviewers
 
     def build(self, records: list[dict]):
         pres = Presentation()
         image_slide_layout = pres.slide_layouts[6]
         fetched_images = self._fetch_all_images(records)
+
+        if self.reviewers:
+            self._add_reviewer_names(pres.slides.add_slide(image_slide_layout), self.reviewers)
 
         i = 0
         while i < len(records):
@@ -194,6 +199,20 @@ class ImageGuidePresentation:
         img.save(output, format='JPEG')
         output.seek(0)
         return output
+
+    @staticmethod
+    def _add_reviewer_names(slide: Slide, reviewers: list[str]):
+        height = Inches(6.5)
+        text_box = slide.shapes.add_textbox(Inches(0.5), Inches(0.5), Inches(9), height)
+        text_frame = text_box.text_frame
+        text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+        text_frame.text = '\n'.join(reviewers)
+        for paragraph in text_frame.paragraphs:
+            paragraph.alignment = PP_ALIGN.CENTER
+            font = paragraph.runs[0].font
+            font.name = 'Arial'
+            font.size = Pt(14)
+            font.color.rgb = RGBColor(0, 0, 0)
 
     @staticmethod
     def _add_phylum_header(slide: Slide, phylum: str):

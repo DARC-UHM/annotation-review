@@ -1,5 +1,6 @@
 import datetime
 import os
+from typing import Optional
 
 import pandas as pd
 import requests
@@ -25,8 +26,8 @@ class TatorLocalizationProcessor:
         project_id: int,
         section_ids: list[str],
         tator_url: str,
-        darc_review_url: str = None,
-        media_list: list[dict] = None,
+        darc_review_url: Optional[str] = None,
+        media_list: Optional[list[dict]] = None,
     ):
         self.project_id = project_id
         self.tator_url = tator_url

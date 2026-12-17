@@ -6,7 +6,7 @@ import pytest
 from PIL import Image
 from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
-from pptx.util import Inches
+from pptx.util import Inches, Pt
 
 from application.tator.image_guide_presentation import ImageGuidePresentation
 from application.tator.tator_rest_client import TatorRestClient
@@ -42,7 +42,7 @@ def text_boxes_with_text(slide, text):
 
 @pytest.fixture
 def image_guide_presentation():
-    return ImageGuidePresentation(tator_client=TatorRestClient('https://tator.url', 'super-secret-token'))
+    return ImageGuidePresentation(tator_client=TatorRestClient('https://tator.url', 'super-secret-token'), reviewers=[])
 
 
 class TestImageGuidePresentation:
@@ -66,6 +66,21 @@ class TestImageGuidePresentation:
         assert len(pictures(chordata_slide)) == 2
         assert text_boxes_with_text(mollusca_slide, 'M O L L U S C A')
         assert len(pictures(mollusca_slide)) == 1
+
+    def test_build_starts_with_a_slide_of_only_reviewer_names(self, image_guide_presentation):
+        image_guide_presentation.reviewers = ['Jeff Drazen', 'Tomio Iwamoto']
+        records = [{'observation_uuid': 1, 'scientific_name': 'A', 'phylum': 'Chordata'}]
+
+        with patch.object(
+                ImageGuidePresentation, '_fetch_normalized_image',
+                side_effect=lambda localization: make_jpeg_bytes(),
+        ):
+            presentation = image_guide_presentation.build(records)
+
+        assert len(presentation.slides) == 2
+        reviewer_slide, chordata_slide = presentation.slides
+        assert [shape.text_frame.text for shape in reviewer_slide.shapes] == ['Jeff Drazen\nTomio Iwamoto']
+        assert text_boxes_with_text(chordata_slide, 'C H O R D A T A')
 
     def test_build_starts_a_new_slide_after_six_records(self, image_guide_presentation):
         records = [

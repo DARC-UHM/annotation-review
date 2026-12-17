@@ -18,7 +18,7 @@ from application.tator.seafloor_image import SEAFLOOR_IMAGE_ATTRIBUTE, remove_se
 from application.tator.tator_dropcam_qaqc_processor import TatorDropcamQaqcProcessor
 from application.tator.tator_rest_client import TatorRestClient
 from application.tator.tator_type import TatorLocalizationType
-from application.qaqc.tator.util import init_tator_api, get_comments_and_image_refs, get_counts
+from application.qaqc.tator.util import init_tator_api, get_comments_and_image_refs, get_counts, get_responding_reviewers
 from application.util.constants import TERM_NORMAL, TERM_RED
 
 
@@ -208,8 +208,9 @@ def dropcam_qaqc(check):
             data['tofa'] = qaqc_annos.final_records
             return render_template('qaqc/tator/qaqc-tables.html', data=data)
         case 'image-guide':
+            reviewers = get_responding_reviewers(deployment_names)
             presentation_data = BytesIO()
-            qaqc_annos.download_image_guide().save(presentation_data)
+            qaqc_annos.download_image_guide(reviewers=reviewers).save(presentation_data)
             presentation_data.seek(0)
             return send_file(presentation_data, as_attachment=True, download_name=f'{tab_title} Dropcam Image Guide.pptx')
         case _:
