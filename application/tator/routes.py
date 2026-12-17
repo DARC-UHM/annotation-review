@@ -136,7 +136,7 @@ def tator_sections():
                             sub_list.sort(key=lambda x: x['name'])
                     else:
                         folder_data.sort(key=lambda x: x['name'])
-        return list(sections.values()), 200
+        return sorted(sections.values(), key=lambda x: x['name']), 200
     except tator.exceptions.ApiException as e:
         print(f'{TERM_RED}ERROR: Unable to fetch Tator sections:{TERM_NORMAL} {e}')
         return {'500': 'Error fetching Tator sections'}, 500
