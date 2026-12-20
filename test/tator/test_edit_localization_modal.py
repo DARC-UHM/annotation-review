@@ -14,7 +14,7 @@ class TestEditTatorLocalizationModal:
             return app.jinja_env.get_template('components/modals/edit-tator-localization.html').render()
 
     def test_attracted_choices(self, app):
-        assert _options(self._render(app), 'editAttracted') == ['--', 'Attracted', 'Not Attracted']
+        assert _options(self._render(app), 'editAttracted') == ['Attracted', 'Not Attracted']
 
     def test_qualifier_choices(self, app):
         assert _options(self._render(app), 'editQualifier') == ['--', 'stet.', 'indet.', 'cf.', 'aff.']

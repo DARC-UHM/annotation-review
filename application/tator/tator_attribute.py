@@ -47,7 +47,6 @@ class TatorSubstrateAttribute(StrEnum):
 # Choices for the localization attributes that are dropdowns in Tator. '--' is Tator's "not set".
 
 class TatorAttracted(StrEnum):
-    UNSET = '--'
     ATTRACTED = 'Attracted'
     NOT_ATTRACTED = 'Not Attracted'
 
