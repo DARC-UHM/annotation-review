@@ -4,9 +4,10 @@ import sys
 
 from flask import session
 
-from application.tator.seafloor_image import SEAFLOOR_IMAGE_ATTRIBUTE, parse_seafloor_frames
+from application.tator.seafloor_image import parse_seafloor_frames
 from application.tator.tator_base_qaqc_processor import TatorBaseQaqcProcessor
 from application.util.constants import TERM_NORMAL, TERM_RED, TERM_YELLOW
+from application.tator.tator_attribute import TatorAttracted, TatorLocalizationAttribute, TatorMediaAttribute, TatorReason
 from application.tator.tator_type import TatorLocalizationType
 
 
@@ -33,14 +34,14 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                scientific_name = localization['attributes'].get('Scientific Name')
+                scientific_name = localization['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
                 if scientific_name not in attracted_dict.keys() or attracted_dict[scientific_name] == 2:
                     localization['problems'] = 'Scientific Name, Attracted'
                     records_of_interest.append(localization)
-                elif localization['attributes'].get('Attracted') == 'Attracted' and attracted_dict[scientific_name] == 0:
+                elif localization['attributes'].get(TatorLocalizationAttribute.ATTRACTED) == TatorAttracted.ATTRACTED and attracted_dict[scientific_name] == 0:
                     localization['problems'] = 'Scientific Name, Attracted'
                     records_of_interest.append(localization)
-                elif localization['attributes'].get('Attracted') == 'Not Attracted' and attracted_dict[scientific_name] == 1:
+                elif localization['attributes'].get(TatorLocalizationAttribute.ATTRACTED) == TatorAttracted.NOT_ATTRACTED and attracted_dict[scientific_name] == 1:
                     localization['problems'] = 'Scientific Name, Attracted'
                     records_of_interest.append(localization)
             section.localizations = records_of_interest
@@ -55,17 +56,17 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
         for section in self.sections:
             # first pass: build dict of scientific name/tentative ID combos and their qualifiers, add to problem set if mismatch
             for localization in section.localizations:
-                scientific_name = f'{localization["attributes"].get("Scientific Name")}{" (" + localization["attributes"]["Tentative ID"] + "?)" if localization["attributes"].get("Tentative ID") else ""}'
+                scientific_name = self._name_with_tentative_id(localization['attributes'])
                 if scientific_name not in scientific_name_qualifiers.keys():
-                    scientific_name_qualifiers[scientific_name] = localization['attributes'].get('Qualifier')
+                    scientific_name_qualifiers[scientific_name] = localization['attributes'].get(TatorLocalizationAttribute.QUALIFIER)
                 else:
-                    if scientific_name_qualifiers[scientific_name] != localization['attributes'].get('Qualifier'):
+                    if scientific_name_qualifiers[scientific_name] != localization['attributes'].get(TatorLocalizationAttribute.QUALIFIER):
                         problem_scientific_names.add(scientific_name)
         for section in self.sections:
             # second pass: add records with problem scientific names to records of interest
             records_of_interest = []
             for localization in section.localizations:
-                scientific_name = f'{localization["attributes"].get("Scientific Name")}{" (" + localization["attributes"]["Tentative ID"] + "?)" if localization["attributes"].get("Tentative ID") else ""}'
+                scientific_name = self._name_with_tentative_id(localization['attributes'])
                 if scientific_name in problem_scientific_names:
                     localization['problems'] = 'Scientific Name, Qualifier'
                     records_of_interest.append(localization)
@@ -79,9 +80,9 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                attracted = localization['attributes'].get('Attracted')
-                reason = localization['attributes'].get('Reason')
-                if 'Non-target' in reason and attracted != 'Not Attracted':
+                attracted = localization['attributes'].get(TatorLocalizationAttribute.ATTRACTED)
+                reason = localization['attributes'].get(TatorLocalizationAttribute.REASON)
+                if reason == TatorReason.NON_TARGET_TAXON and attracted != TatorAttracted.NOT_ATTRACTED:
                     localization['problems'] = 'Attracted, Reason'
                     records_of_interest.append(localization)
             section.localizations = records_of_interest
@@ -293,7 +294,7 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
             images = []
             invalid_values = []
             for media in media_by_section.get(int(section.section_id), []):
-                raw_value = media['attributes'].get(SEAFLOOR_IMAGE_ATTRIBUTE)
+                raw_value = media['attributes'].get(TatorMediaAttribute.SEAFLOOR_IMAGE)
                 try:
                     frames = parse_seafloor_frames(raw_value)
                 except ValueError:
@@ -330,16 +331,16 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
             for media in self.tator_client.get_medias_for_sections(project_id=self.project_id, section_ids=[int(section.section_id)]):
                 # get media start times
                 if media['id'] not in session['media_timestamps'].keys():
-                    if 'Start Time' in media['attributes'].keys():
-                        session['media_timestamps'][media['id']] = media['attributes']['Start Time']
+                    if TatorMediaAttribute.START_TIME in media['attributes'].keys():
+                        session['media_timestamps'][media['id']] = media['attributes'][TatorMediaAttribute.START_TIME]
                         session.modified = True
                     else:
                         print(f'{TERM_RED}Warning:{TERM_NORMAL} No start time found for media {media["id"]}')
                         continue
                 # get deployment bottom time
-                media_arrival_attribute = media['attributes'].get('Arrival')
+                media_arrival_attribute = media['attributes'].get(TatorMediaAttribute.ARRIVAL)
                 if media_arrival_attribute and media_arrival_attribute.strip() != '':
-                    video_start_timestamp = datetime.datetime.fromisoformat(media['attributes']['Start Time']).astimezone(datetime.timezone.utc)
+                    video_start_timestamp = datetime.datetime.fromisoformat(media['attributes'][TatorMediaAttribute.START_TIME]).astimezone(datetime.timezone.utc)
                     if 'not observed' in media_arrival_attribute.lower():
                         arrival_frame = 0
                     else:
@@ -347,7 +348,7 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
                             arrival_frame = int(media_arrival_attribute.strip().split(' ')[0])
                         except ValueError:
                             error_message = (f'Could not parse Arrival value for media "{media["name"]}". '
-                                             f'Expected format like "1234" or "not observed" but got "{media["attributes"]["Arrival"]}".')
+                                             f'Expected format like "1234" or "not observed" but got "{media["attributes"][TatorMediaAttribute.ARRIVAL]}".')
                             print(f'\n\n{TERM_RED}ERROR: {error_message}{TERM_NORMAL}')
                             raise ValueError(error_message)
                     media_fps = media.get('fps') or 30
@@ -373,3 +374,10 @@ class TatorDropcamQaqcProcessor(TatorBaseQaqcProcessor):
             )
             for section in self.sections
         }
+
+    @staticmethod
+    def _name_with_tentative_id(attributes: dict) -> str:
+        """Returns the scientific name, followed by the tentative ID if there is one, e.g. "Pristipomoides (filamentosus?)"."""
+        scientific_name = attributes.get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
+        tentative_id = attributes.get(TatorLocalizationAttribute.TENTATIVE_ID)
+        return f'{scientific_name} ({tentative_id}?)' if tentative_id else f'{scientific_name}'

@@ -47,7 +47,7 @@ class TestQaqcChecklist:
         assert b'Total Localizations' in response.data
         assert b'Total Individuals' in response.data
         assert b'const localizationCount = 100' in response.data
-        assert b'const individualCount = 1039' in response.data
+        assert b'const individualCount = 1046' in response.data  # 10 (1-19) + 1 (--) + 35 (20-49) + 1000 (1000+)
         assert b'deploy-10' in response.data
         assert b'deploy-99' not in response.data
         assert b"['deploy-10', 'deploy-11']" in response.data
@@ -75,7 +75,7 @@ class TestQaqcChecklist:
         assert b'Total Localizations' in response.data
         assert b'Total Individuals' in response.data
         assert b'const localizationCount = 100' in response.data
-        assert b'const individualCount = 1039' in response.data
+        assert b'const individualCount = 1046' in response.data  # 10 (1-19) + 1 (--) + 35 (20-49) + 1000 (1000+)
         assert b'deploy-99' not in response.data
         assert b'(exploratory)' in response.data
         rest.get_sections.assert_called_once_with(26)
@@ -103,7 +103,7 @@ class TestQaqcChecklist:
         response = client.get('/qaqc/tator/sub/checklist?project=26&section=10&media_id=9001&media_id=9002')
 
         assert response.status_code == 200
-        assert b'const individualCount = 1039' in response.data
+        assert b'const individualCount = 1046' in response.data  # 10 (1-19) + 1 (--) + 35 (20-49) + 1000 (1000+)
         assert b"['clip-9001', 'clip-9002']" in response.data
         assert b'deploy-99' not in response.data
         rest.get_sections.assert_called_once_with(26)

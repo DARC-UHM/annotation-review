@@ -13,6 +13,7 @@ from application.util.functions import format_annotator, parse_datetime
 from application.util.constants import TERM_RED, TERM_NORMAL
 from application.util.phylogeny_cache import PhylogenyCache
 from application.tator.tator_rest_client import TatorRestClient
+from application.tator.tator_attribute import TatorLocalizationAttribute
 
 
 class CommentProcessor:
@@ -131,11 +132,11 @@ class CommentProcessor:
                         print(f'{TERM_RED}ERROR: Could not find annotation with UUID {comment} in Tator ({problem_comment["sequence"]}, {problem_comment["timestamp"]}){TERM_NORMAL}')
                         self.missing_records.append(problem_comment)
                         continue
-                    if annotation['attributes'].get('Good Image'):
+                    if annotation['attributes'].get(TatorLocalizationAttribute.GOOD_IMAGE):
                         comment_dict['good_image'] = True
                     else:
                         comment_dict['good_image'] = False
-                    concept_name = annotation['attributes'].get('Scientific Name')
+                    concept_name = annotation['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
                     comment_dict['all_localizations'] = json.loads(self.comments[comment].get('all_localizations'))
                     comment_dict['scientific_name'] = concept_name
                     comment_dict['media_id'] = annotation['media']
@@ -146,17 +147,17 @@ class CommentProcessor:
                     comment_dict['recorded_timestamp'] = parse_datetime(annotation['recorded_timestamp']).strftime('%d %b %y %H:%M:%S UTC') if 'recorded_timestamp' in annotation.keys() else None
                     comment_dict['annotator'] = format_annotator(annotation['observer']) if 'observer' in annotation.keys() else self.comments[comment]['annotator']
                     if annotation.get('attributes'):
-                        comment_dict['attracted'] = annotation['attributes'].get('Attracted')
-                        comment_dict['upon'] = annotation['attributes'].get('Upon')
+                        comment_dict['attracted'] = annotation['attributes'].get(TatorLocalizationAttribute.ATTRACTED)
+                        comment_dict['upon'] = annotation['attributes'].get(TatorLocalizationAttribute.UPON)
                         comment_dict['frame_url'] = f'/tator/frame/{annotation["media"]}/{annotation["frame"]}'
-                        comment_dict['categorical_abundance'] = annotation['attributes'].get('Categorical Abundance')
-                        comment_dict['identification_remarks'] = annotation['attributes'].get('IdentificationRemarks')
-                        comment_dict['morphospecies'] = annotation['attributes'].get('Morphospecies')
-                        comment_dict['identified_by'] = annotation['attributes'].get('Identified By')
-                        comment_dict['notes'] = annotation['attributes'].get('Notes')
-                        comment_dict['qualifier'] = annotation['attributes'].get('Qualifier')
-                        comment_dict['reason'] = annotation['attributes'].get('Reason')
-                        comment_dict['tentative_id'] = annotation['attributes'].get('Tentative ID')
+                        comment_dict['categorical_abundance'] = annotation['attributes'].get(TatorLocalizationAttribute.CATEGORICAL_ABUNDANCE)
+                        comment_dict['identification_remarks'] = annotation['attributes'].get(TatorLocalizationAttribute.IDENTIFICATION_REMARKS)
+                        comment_dict['morphospecies'] = annotation['attributes'].get(TatorLocalizationAttribute.MORPHOSPECIES)
+                        comment_dict['identified_by'] = annotation['attributes'].get(TatorLocalizationAttribute.IDENTIFIED_BY)
+                        comment_dict['notes'] = annotation['attributes'].get(TatorLocalizationAttribute.NOTES)
+                        comment_dict['qualifier'] = annotation['attributes'].get(TatorLocalizationAttribute.QUALIFIER)
+                        comment_dict['reason'] = annotation['attributes'].get(TatorLocalizationAttribute.REASON)
+                        comment_dict['tentative_id'] = annotation['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
                 else:
                     comment_dict['all_localizations'] = [{}]
             if concept_name and concept_name not in self.phylogeny.data and concept_name not in self.no_match_records:

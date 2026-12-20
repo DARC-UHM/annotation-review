@@ -18,6 +18,7 @@ from flask import current_app, flash, redirect, render_template, request, sessio
 from . import external_review_bp
 from application.vars.annosaurus import Annosaurus
 from application.image_review.external_review.comment_processor import CommentProcessor
+from application.tator.tator_attribute import TatorLocalizationAttribute
 
 
 # displays comments in the external review db
@@ -120,7 +121,7 @@ def add_external_review():
             current_notes = api.get_localization_by_elemental_id(
                 version=json.loads(request.values.get('all_localizations'))[0].get('version', 45),
                 elemental_id=request.values.get('observation_uuid'),
-            ).attributes.get('Notes', '').split('|')
+            ).attributes.get(TatorLocalizationAttribute.NOTES, '').split('|')
             current_notes = [note for note in current_notes if 'send to' not in note.lower()]  # get rid of 'send to expert' notes
             current_notes = [note for note in current_notes if 'added for review' not in note.lower()]  # get rid of old 'added for review' notes
             current_notes = '|'.join(current_notes)
@@ -129,7 +130,7 @@ def add_external_review():
                 version=json.loads(request.values.get('all_localizations'))[0].get('version', 45),
                 elemental_id=request.values.get('observation_uuid'),
                 localization_update=tator.models.LocalizationUpdate(
-                    attributes={'Notes': new_notes},
+                    attributes={TatorLocalizationAttribute.NOTES: new_notes},
                 )
             )
         return {}, status_code
@@ -189,14 +190,14 @@ def delete_external_review():
             current_notes = api.get_localization_by_elemental_id(
                 version=request.values.get('tator_version'),
                 elemental_id=request.values.get('uuid'),
-            ).attributes.get('Notes', '').split('|')
+            ).attributes.get(TatorLocalizationAttribute.NOTES, '').split('|')
             current_notes = [note for note in current_notes if 'send to' not in note.lower()]  # get rid of 'send to expert' notes
             current_notes = [note for note in current_notes if 'added for review' not in note.lower()]  # get rid of old 'added for review' notes
             api.update_localization_by_elemental_id(
                 version=request.values.get('tator_version'),
                 elemental_id=request.values.get('uuid'),
                 localization_update=tator.models.LocalizationUpdate(
-                    attributes={'Notes': '|'.join(current_notes)},
+                    attributes={TatorLocalizationAttribute.NOTES: '|'.join(current_notes)},
                 )
             )
         else:  # VARS annotation

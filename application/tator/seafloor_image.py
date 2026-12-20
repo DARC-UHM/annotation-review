@@ -5,8 +5,6 @@ protocol separates frames with a vertical bar and no spaces, but some values use
 """
 import re
 
-SEAFLOOR_IMAGE_ATTRIBUTE = 'Seafloor Image'
-
 # values people use to mean "no seafloor image"
 _BLANK_VALUES = ['', '-', '--']
 # what the protocol uses between frames when writing a value back to Tator

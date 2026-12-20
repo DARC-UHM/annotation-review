@@ -24,8 +24,9 @@
                         </div>
                         <div class="col">
                             <select id="editAttracted" name="attracted">
-                                <option>Not Attracted</option>
-                                <option>Attracted</option>
+                                {% for value in TatorAttracted %}
+                                <option>{{ value }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                     </div>
@@ -58,9 +59,9 @@
                         </div>
                         <div class="col">
                             <select id="editQualifier" name="qualifier">
-                                <option>--</option>
-                                <option>indet.</option>
-                                <option>stet.</option>
+                                {% for value in TatorQualifier %}
+                                <option>{{ value }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                     </div>
@@ -70,12 +71,9 @@
                         </div>
                         <div class="col">
                             <select id="editCatAbundance" name="categorical_abundance">
-                                <option>--</option>
-                                <option>1-19</option>
-                                <option>20-49</option>
-                                <option>50-99</option>
-                                <option>100-999</option>
-                                <option>1000+</option>
+                                {% for value in TatorCategoricalAbundance %}
+                                <option>{{ value }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                     </div>
@@ -85,9 +83,9 @@
                         </div>
                         <div class="col">
                             <select id="editReason" name="reason">
-                                <option>--</option>
-                                <option>To be re-examined</option>
-                                <option>Non-target taxon</option>
+                                {% for value in TatorReason %}
+                                <option>{{ value }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                     </div>

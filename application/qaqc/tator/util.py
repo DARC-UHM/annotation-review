@@ -6,6 +6,7 @@ import requests
 from flask import current_app, flash, redirect, session
 
 from application.util.constants import TERM_NORMAL, TERM_RED
+from application.tator.tator_attribute import CATEGORICAL_ABUNDANCE_COUNTS, TatorLocalizationAttribute
 
 
 def init_tator_api():
@@ -23,13 +24,6 @@ def init_tator_api():
         return None, redirect('/')
 
 
-_ABUNDANCE_WEIGHTS = {
-    '20-49': 35,
-    '50-99': 75,
-    '100-999': 500,
-    '1000+': 1000,
-}
-
 def get_counts(tator_client, project_id: int, section_ids: list[int], dot_type: int, media_ids: list[int] = None) -> tuple[int, int]:
     """Checklist totals: every localization, and the individual total for the given dot type."""
     if media_ids:
@@ -40,7 +34,7 @@ def get_counts(tator_client, project_id: int, section_ids: list[int], dot_type: 
     return localization_count, individual_count
 
 def _get_individual_count(tator_client, project_id: int, section_ids: list[int], dot_type: int, media_ids: list[int] = None) -> int:
-    """Checklist individual total: one per dot, plus the abundance weight for the larger buckets."""
+    """Checklist individual total: each dot counts as the estimate for its categorical abundance, or as 1 if it has none."""
     if media_ids:
         localizations = []
         for i in range(0, len(media_ids), 50):
@@ -53,9 +47,8 @@ def _get_individual_count(tator_client, project_id: int, section_ids: list[int],
         localizations = tator_client.get_localizations(project_id, section_ids=section_ids, localization_type=dot_type)
     total = 0
     for localization in localizations:
-        total += 1
-        abundance = localization.get('attributes', {}).get('Categorical Abundance')
-        total += _ABUNDANCE_WEIGHTS.get(abundance, 0)
+        abundance = localization.get('attributes', {}).get(TatorLocalizationAttribute.CATEGORICAL_ABUNDANCE)
+        total += CATEGORICAL_ABUNDANCE_COUNTS.get(abundance, 1)
     return total
 
 # TODO - either update review server to allow batch requests by sequence, or use threading to make this faster

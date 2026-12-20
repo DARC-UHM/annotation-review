@@ -21,6 +21,7 @@ from flask import current_app, request, session, Response
 
 from . import tator_bp
 from ..util.constants import TERM_YELLOW, TERM_RED, TERM_NORMAL
+from application.tator.tator_attribute import TatorCategoricalAbundance, TatorLocalizationAttribute
 from application.tator.tator_type import TatorLocalizationType
 from application.tator.tator_rest_client import TatorRestClient
 
@@ -190,26 +191,26 @@ def tator_image(localization_id):
 def update_tator_localization():
     localization_id_types = json.loads(request.values.get('localization_id_types'))
     attributes = {
-        'Scientific Name': request.values.get('scientific_name'),
-        'Qualifier': request.values.get('qualifier'),
-        'Reason': request.values.get('reason'),
-        'Tentative ID': request.values.get('tentative_id'),
-        'IdentificationRemarks': request.values.get('identification_remarks'),
-        'Morphospecies': request.values.get('morphospecies'),
-        'Identified By': request.values.get('identified_by'),
-        'Notes': request.values.get('notes'),
+        TatorLocalizationAttribute.SCIENTIFIC_NAME: request.values.get('scientific_name'),
+        TatorLocalizationAttribute.QUALIFIER: request.values.get('qualifier'),
+        TatorLocalizationAttribute.REASON: request.values.get('reason'),
+        TatorLocalizationAttribute.TENTATIVE_ID: request.values.get('tentative_id'),
+        TatorLocalizationAttribute.IDENTIFICATION_REMARKS: request.values.get('identification_remarks'),
+        TatorLocalizationAttribute.MORPHOSPECIES: request.values.get('morphospecies'),
+        TatorLocalizationAttribute.IDENTIFIED_BY: request.values.get('identified_by'),
+        TatorLocalizationAttribute.NOTES: request.values.get('notes'),
     }
     if attracted := request.values.get('attracted'):
-        attributes['Attracted'] = attracted
+        attributes[TatorLocalizationAttribute.ATTRACTED] = attracted
     if upon := request.values.get('upon'):
-        attributes['Upon'] = upon
+        attributes[TatorLocalizationAttribute.UPON] = upon
     if size := request.values.get('size'):
-        attributes['Size'] = size
+        attributes[TatorLocalizationAttribute.SIZE] = size
     try:
         for localization in localization_id_types:
             this_attributes = attributes.copy()
             if TatorLocalizationType.is_dot(localization['type']):
-                this_attributes['Categorical Abundance'] = request.values.get('categorical_abundance') if request.values.get('categorical_abundance') else '--'
+                this_attributes[TatorLocalizationAttribute.CATEGORICAL_ABUNDANCE] = request.values.get('categorical_abundance') if request.values.get('categorical_abundance') else TatorCategoricalAbundance.UNSET
             api = tator.get_api(
                 host=current_app.config.get('TATOR_URL'),
                 token=session.get('tator_token'),
@@ -243,7 +244,7 @@ def update_tator_localization_image():
                 elemental_id=elemental_id,
                 localization_update=tator.models.LocalizationUpdate(
                     attributes={
-                        'Good Image': True if request.values.get('good_image') == 'true' else False,
+                        TatorLocalizationAttribute.GOOD_IMAGE: True if request.values.get('good_image') == 'true' else False,
                     },
                 )
             )

@@ -8,6 +8,13 @@ import sys
 
 from flask import session
 from application.util.constants import TERM_RED, TERM_NORMAL, TERM_YELLOW
+from application.tator.tator_attribute import (
+    CATEGORICAL_ABUNDANCE_COUNTS,
+    TatorCategoricalAbundance,
+    TatorLocalizationAttribute,
+    TatorMediaAttribute,
+    TatorSubstrateAttribute,
+)
 from application.tator.tator_type import TatorLocalizationType
 from application.util.phylogeny_cache import PhylogenyCache
 from application.tator.tator_rest_client import TatorRestClient
@@ -107,7 +114,7 @@ class TatorLocalizationProcessor:
                 if not TatorLocalizationType.is_box_or_dot(localization['type']):
                     continue  # we only care about boxes and dots
                 attributes = localization['attributes']
-                scientific_name = attributes.get('Scientific Name')
+                scientific_name = attributes.get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
                 cached_phylogeny = self.phylogeny.data.get(scientific_name)
                 media_id = localization['media']
                 if (cached_phylogeny is None or 'aphia_id' not in cached_phylogeny.keys())\
@@ -129,50 +136,42 @@ class TatorLocalizationProcessor:
                     'video_sequence_name': section.deployment_name,
                     'scientific_name': scientific_name,
                     'count': 0 if TatorLocalizationType.is_box(localization['type']) else 1,
-                    'attracted': attributes.get('Attracted'),
-                    'upon': attributes.get('Upon'),
-                    'size': attributes.get('Size'),
-                    'categorical_abundance': attributes.get('Categorical Abundance'),
-                    'identification_remarks': attributes.get('IdentificationRemarks'),
-                    'identified_by': attributes.get('Identified By'),
-                    'notes': attributes.get('Notes'),
-                    'qualifier': attributes.get('Qualifier'),
-                    'reason': attributes.get('Reason'),
-                    'morphospecies': attributes.get('Morphospecies'),
-                    'tentative_id': attributes.get('Tentative ID'),
-                    'good_image': True if attributes.get('Good Image') else False,
+                    'attracted': attributes.get(TatorLocalizationAttribute.ATTRACTED),
+                    'upon': attributes.get(TatorLocalizationAttribute.UPON),
+                    'size': attributes.get(TatorLocalizationAttribute.SIZE),
+                    'categorical_abundance': attributes.get(TatorLocalizationAttribute.CATEGORICAL_ABUNDANCE),
+                    'identification_remarks': attributes.get(TatorLocalizationAttribute.IDENTIFICATION_REMARKS),
+                    'identified_by': attributes.get(TatorLocalizationAttribute.IDENTIFIED_BY),
+                    'notes': attributes.get(TatorLocalizationAttribute.NOTES),
+                    'qualifier': attributes.get(TatorLocalizationAttribute.QUALIFIER),
+                    'reason': attributes.get(TatorLocalizationAttribute.REASON),
+                    'morphospecies': attributes.get(TatorLocalizationAttribute.MORPHOSPECIES),
+                    'tentative_id': attributes.get(TatorLocalizationAttribute.TENTATIVE_ID),
+                    'good_image': True if attributes.get(TatorLocalizationAttribute.GOOD_IMAGE) else False,
                     'annotator': self._get_annotator_name(localization['created_by']),
                     'frame': localization['frame'],
                     'frame_url': f'/tator/frame/{localization["media"]}/{localization["frame"]}',
                     'media_id': media_id,
                     'problems': localization['problems'] if 'problems' in localization.keys() else None,
-                    'do_temp_c': attributes.get('DO Temperature (celsius)'),
-                    'do_concentration_salin_comp_mol_L': attributes.get('DO Concentration Salin Comp (mol per L)'),
-                    'depth_m': attributes.get('Depth'),
+                    'do_temp_c': attributes.get(TatorLocalizationAttribute.DO_TEMPERATURE),
+                    'do_concentration_salin_comp_mol_L': attributes.get(TatorLocalizationAttribute.DO_CONCENTRATION),
+                    'depth_m': attributes.get(TatorLocalizationAttribute.DEPTH),
                 }
-                if attributes.get('Position'):
-                    localization_dict['lat'] = round(attributes['Position'][1], 4)
-                    localization_dict['long'] = round(attributes['Position'][0], 4)
-                if localization_dict['categorical_abundance'] and localization_dict['categorical_abundance'] != '--':
-                    match localization_dict['categorical_abundance']:
-                        case '1-19':
-                            localization_dict['count'] = 10
-                        case '20-49':
-                            localization_dict['count'] = 35
-                        case '50-99':
-                            localization_dict['count'] = 75
-                        case '100-999':
-                            localization_dict['count'] = 500
-                        case '1000+':
-                            localization_dict['count'] = 1000
-                        case _:
-                            print(f'{TERM_RED}Unknown categorical abundance: {localization_dict["categorical_abundance"]}{TERM_NORMAL}')
+                if attributes.get(TatorLocalizationAttribute.POSITION):
+                    localization_dict['lat'] = round(attributes[TatorLocalizationAttribute.POSITION][1], 4)
+                    localization_dict['long'] = round(attributes[TatorLocalizationAttribute.POSITION][0], 4)
+                abundance = localization_dict['categorical_abundance']
+                if abundance and abundance != TatorCategoricalAbundance.UNSET:
+                    if abundance in CATEGORICAL_ABUNDANCE_COUNTS:
+                        localization_dict['count'] = CATEGORICAL_ABUNDANCE_COUNTS[abundance]
+                    else:
+                        print(f'{TERM_RED}Unknown categorical abundance: {abundance}{TERM_NORMAL}')
                 if get_timestamp:
                     media = media_id_map[media_id]
                     if TatorLocalizationType.is_sub(localization_dict['type']):
                         fps = media['fps'] or 30
-                        if media['attributes'].get('Start Time'):
-                            media_start_time = datetime.datetime.fromisoformat(media['attributes']['Start Time']).astimezone(datetime.timezone.utc)
+                        if media['attributes'].get(TatorMediaAttribute.START_TIME):
+                            media_start_time = datetime.datetime.fromisoformat(media['attributes'][TatorMediaAttribute.START_TIME]).astimezone(datetime.timezone.utc)
                             observation_timestamp = media_start_time + datetime.timedelta(seconds=localization['frame'] / fps)
                             localization_dict['timestamp'] = observation_timestamp.strftime(self.BOTTOM_TIME_FORMAT)
                         else:
@@ -464,12 +463,12 @@ class TatorLocalizationProcessor:
 
     @staticmethod
     def _load_substrates(localization_dict: dict, substrate_dict: dict):
-        localization_dict['primary_substrate'] = substrate_dict.get('Primary Substrate')
-        localization_dict['secondary_substrate'] = substrate_dict.get('Secondary Substrate')
-        localization_dict['bedforms'] = substrate_dict.get('Bedforms')
-        localization_dict['relief'] = substrate_dict.get('Relief')
-        localization_dict['substrate_notes'] = substrate_dict.get('Substrate Notes')
-        localization_dict['deployment_notes'] = substrate_dict.get('Deployment Notes')
+        localization_dict['primary_substrate'] = substrate_dict.get(TatorSubstrateAttribute.PRIMARY_SUBSTRATE)
+        localization_dict['secondary_substrate'] = substrate_dict.get(TatorSubstrateAttribute.SECONDARY_SUBSTRATE)
+        localization_dict['bedforms'] = substrate_dict.get(TatorSubstrateAttribute.BEDFORMS)
+        localization_dict['relief'] = substrate_dict.get(TatorSubstrateAttribute.RELIEF)
+        localization_dict['substrate_notes'] = substrate_dict.get(TatorSubstrateAttribute.SUBSTRATE_NOTES)
+        localization_dict['deployment_notes'] = substrate_dict.get(TatorSubstrateAttribute.DEPLOYMENT_NOTES)
 
     @staticmethod
     def _get_substrate_for_frame(substrate_entries: list[dict], localization: dict) -> dict:

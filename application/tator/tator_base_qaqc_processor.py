@@ -5,6 +5,7 @@ from typing import Optional
 
 from application.tator.image_guide_presentation import ImageGuidePresentation
 from application.tator.tator_localization_processor import TatorLocalizationProcessor
+from application.tator.tator_attribute import TatorLocalizationAttribute, TatorQualifier, TatorReason
 from application.tator.tator_type import TatorLocalizationType
 
 
@@ -40,8 +41,8 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
             records_of_interest = []
             for localization in section.localizations:
                 flag_record = False
-                scientific_name = localization['attributes'].get('Scientific Name')
-                tentative_id = localization['attributes'].get('Tentative ID')
+                scientific_name = localization['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
+                tentative_id = localization['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
                 if scientific_name not in checked.keys():
                     if scientific_name in self.phylogeny.data:
                         checked[scientific_name] = True
@@ -84,10 +85,10 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         self.process_records()
         actual_final_records = []
         for record in self.final_records:
-            if not record.get('species') and record.get('qualifier', '--') == '--':
+            if not record.get('species') and record.get('qualifier', TatorQualifier.UNSET) == TatorQualifier.UNSET:
                 record['problems'] = 'Scientific Name, Qualifier'
                 actual_final_records.append(record)
-            elif record.get('species') and record.get('qualifier', '--') != '--':
+            elif record.get('species') and record.get('qualifier', TatorQualifier.UNSET) != TatorQualifier.UNSET:
                 record['problems'] = 'Scientific Name, Qualifier'
                 actual_final_records.append(record)
         self.final_records = actual_final_records
@@ -99,8 +100,8 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                if localization['attributes'].get('Qualifier') == 'stet.' \
-                        and localization['attributes'].get('Reason', '--') == '--':
+                if localization['attributes'].get(TatorLocalizationAttribute.QUALIFIER) == TatorQualifier.STET \
+                        and localization['attributes'].get(TatorLocalizationAttribute.REASON, TatorReason.UNSET) == TatorReason.UNSET:
                     localization['problems'] = 'Qualifier, Reason'
                     records_of_interest.append(localization)
             section.localizations = records_of_interest
@@ -115,8 +116,8 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                tentative_id = localization['attributes'].get('Tentative ID')
-                morphospecies = localization['attributes'].get('Morphospecies')
+                tentative_id = localization['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
+                morphospecies = localization['attributes'].get(TatorLocalizationAttribute.MORPHOSPECIES)
                 is_record_of_interest = False
                 localization_problems = ''
                 if tentative_id and tentative_id not in ['--', '-', '']:
@@ -159,8 +160,8 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                notes = localization['attributes'].get('Notes')
-                id_remarks = localization['attributes'].get('IdentificationRemarks')
+                notes = localization['attributes'].get(TatorLocalizationAttribute.NOTES)
+                id_remarks = localization['attributes'].get(TatorLocalizationAttribute.IDENTIFICATION_REMARKS)
                 has_note = notes and notes not in ['--', '-', '']
                 has_remark = id_remarks and id_remarks not in ['--', '-', '']
                 if has_note and has_remark:
@@ -182,7 +183,7 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                if localization['attributes'].get('Reason') == 'To be re-examined':
+                if localization['attributes'].get(TatorLocalizationAttribute.REASON) == TatorReason.TO_BE_RE_EXAMINED:
                     records_of_interest.append(localization)
             section.localizations = records_of_interest
         self.process_records()
@@ -195,9 +196,9 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                image_ref_key = localization['attributes'].get('Scientific Name')
-                tentative_id = localization['attributes'].get('Tentative ID')
-                morphospecies = localization['attributes'].get('Morphospecies')
+                image_ref_key = localization['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
+                tentative_id = localization['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
+                morphospecies = localization['attributes'].get(TatorLocalizationAttribute.MORPHOSPECIES)
                 if tentative_id and morphospecies:
                     localization['problems'] = 'Tentative ID, Morphospecies'
                     records_of_interest.append(localization)
@@ -218,11 +219,11 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         taxa_image_map = {}
         for section in self.sections:
             for localization in section.localizations:
-                scientific_name = localization['attributes'].get('Scientific Name')
-                tentative_id = localization['attributes'].get('Tentative ID')
-                morphospecies = localization['attributes'].get('Morphospecies')
+                scientific_name = localization['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
+                tentative_id = localization['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
+                morphospecies = localization['attributes'].get(TatorLocalizationAttribute.MORPHOSPECIES)
                 key = (scientific_name, tentative_id, morphospecies)
-                has_good_image = localization['attributes'].get('Good Image', False)
+                has_good_image = localization['attributes'].get(TatorLocalizationAttribute.GOOD_IMAGE, False)
                 if key not in taxa_image_map:
                     taxa_image_map[key] = has_good_image
                 else:
@@ -230,9 +231,9 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                scientific_name = localization['attributes'].get('Scientific Name')
-                tentative_id = localization['attributes'].get('Tentative ID')
-                morphospecies = localization['attributes'].get('Morphospecies')
+                scientific_name = localization['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
+                tentative_id = localization['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
+                morphospecies = localization['attributes'].get(TatorLocalizationAttribute.MORPHOSPECIES)
                 key = (scientific_name, tentative_id, morphospecies)
                 if taxa_image_map.get(key, False) is False and TatorLocalizationType.is_box(localization['type']):
                     records_of_interest.append(localization)
@@ -257,7 +258,7 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                if localization['attributes'].get('Good Image'):
+                if localization['attributes'].get(TatorLocalizationAttribute.GOOD_IMAGE):
                     records_of_interest.append(localization)
             section.localizations = records_of_interest
             print(f'{len(section.localizations)} good images in section {section.deployment_name}')

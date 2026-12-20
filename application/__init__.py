@@ -25,6 +25,14 @@ def create_app():
     from application.qaqc import qaqc_bp
     from application.vars import vars_bp
     from application.tator import tator_bp
+    from application.tator.tator_attribute import TatorAttracted, TatorCategoricalAbundance, TatorQualifier, TatorReason
+
+    app.jinja_env.globals.update(
+        TatorAttracted=TatorAttracted,
+        TatorCategoricalAbundance=TatorCategoricalAbundance,
+        TatorQualifier=TatorQualifier,
+        TatorReason=TatorReason,
+    )
 
     app.register_blueprint(main_bp)
     app.register_blueprint(image_reference_bp, url_prefix='/image-reference')
