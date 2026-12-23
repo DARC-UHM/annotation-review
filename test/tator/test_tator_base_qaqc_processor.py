@@ -441,7 +441,7 @@ class TestTatorBaseQaqcProcessor:
         assert result == 'a real cool presentation'
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
-    def test_get_missing_good_image(self, fake_session, stub_annotator, stub_worms_match):
+    def test_check_good_images(self, fake_session, stub_annotator, stub_worms_match):
         tator_qaqc_processor = ConcreteQaqcProcessor(
             project_id=1,
             section_ids=['1'],
@@ -449,7 +449,7 @@ class TestTatorBaseQaqcProcessor:
             darc_review_url=DARC_REVIEW_URL,
         )
         tator_qaqc_processor.sections[0].localizations = [
-            # combo has a good image on another box -> neither box for this combo is flagged
+            # combo has one good image -> neither box for this combo is flagged
             make_localization(
                 elemental_id=1,
                 frame=1,
@@ -475,7 +475,7 @@ class TestTatorBaseQaqcProcessor:
                 localization_type=TatorLocalizationType.BOX,
                 attributes={'Scientific Name': 'Mustelus', 'Good Image': False},
             ),
-            # combo's good image lives on a dot, not the box -> the box is still not flagged
+            # combo's good image lives on a dot, only boxes count -> the box is flagged
             make_localization(
                 elemental_id=4,
                 frame=4,
@@ -490,18 +490,63 @@ class TestTatorBaseQaqcProcessor:
                 localization_type=TatorLocalizationType.BOX,
                 attributes={'Scientific Name': 'Carcharhinus', 'Good Image': False},
             ),
-            # no box exists for this combo at all -> the dot itself is never eligible to be flagged
+            # no box exists for this combo at all -> the dot is flagged
             make_localization(
                 elemental_id=6,
                 frame=6,
                 localization_type=TatorLocalizationType.DOT,
-                attributes={'Scientific Name': 'Prionace', 'Good Image': False},
+                attributes={'Scientific Name': 'Prionace', 'Tentative ID': 'Prionace glauca', 'Good Image': False},
             ),
         ]
 
-        tator_qaqc_processor.get_missing_good_image()
+        result = tator_qaqc_processor.check_good_images()
 
-        assert [record['observation_uuid'] for record in tator_qaqc_processor.final_records] == [3]
+        assert {record['observation_uuid'] for record in tator_qaqc_processor.final_records} == {3, 5, 6}
+        assert result == {'single_image_taxa': ['Squalus~~']}
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_check_good_images_more_than_one(self, fake_session, stub_annotator, stub_worms_match):
+        def make_box(elemental_id, frame, good_image, **attributes):
+            return make_localization(
+                elemental_id=elemental_id,
+                frame=frame,
+                width=1,
+                height=1,
+                localization_type=TatorLocalizationType.BOX,
+                attributes={'Good Image': good_image, **attributes},
+            )
+
+        tator_qaqc_processor = ConcreteQaqcProcessor(
+            project_id=1,
+            section_ids=['1', '2'],
+            tator_url=TATOR_URL,
+            darc_review_url=DARC_REVIEW_URL,
+        )
+        tator_qaqc_processor.sections[0].localizations = [
+            # two good images, one in each section and with different blank values -> only the good images are flagged
+            make_box(1, 1, True, **{'Scientific Name': 'Squalus', 'Tentative ID': ''}),
+            make_box(2, 2, False, **{'Scientific Name': 'Squalus', 'Tentative ID': ''}),
+            # two boxes in the same frame are one image -> not flagged
+            make_box(3, 3, False, **{'Scientific Name': 'Mustelus'}),
+            make_box(4, 3, True, **{'Scientific Name': 'Mustelus'}),
+            make_box(5, 3, True, **{'Scientific Name': 'Mustelus'}),
+            # good image shares a frame with a box that isn't marked -> both boxes stay in the record
+            make_box(6, 4, False, **{'Scientific Name': 'Prionace'}),
+            make_box(7, 4, True, **{'Scientific Name': 'Prionace'}),
+            make_box(8, 5, True, **{'Scientific Name': 'Prionace'}),
+        ]
+        tator_qaqc_processor.sections[1].localizations = [
+            make_box(9, 1, True, **{'Scientific Name': 'Squalus', 'Tentative ID': None}) | {'media': 200},
+        ]
+
+        result = tator_qaqc_processor.check_good_images()
+
+        records = {
+            tuple(loco['elemental_id'] for loco in record['all_localizations']): record['good_image']
+            for record in tator_qaqc_processor.final_records
+        }
+        assert records == {(1,): True, (6, 7): True, (8,): True, (9,): True}
+        assert result == {'single_image_taxa': ['Mustelus~~']}
 
     @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
     def test_check_exists_in_image_references(self, fake_session, stub_annotator, stub_worms_match):

@@ -3,6 +3,7 @@ import { getWormsAutocomplete } from '../../static/js/util/wormsAutocomplete.js'
 import { updateFlashMessages } from '../../static/js/util/updateFlashMessages.js';
 import { varsAnnotationTableRow } from './vars-annotation-table-row.js';
 import { tatorLocalizationRow } from './tator-localization-table-row.js';
+import { filterByGoodImageFlag, GOOD_IMAGE_FILTERS, isNo, updateGoodImageFlags } from './good-image-check.js';
 import { TatorLocalizationType } from '../../static/js/util/tatorLocalizationType.js';
 import * as Icons from '../../static/js/icons.js';
 
@@ -97,6 +98,8 @@ const setCurrentPage = (pageNum) => {
         }
     });
 
+    updateGoodImageFlags();
+
     const newUrl = new URL(window.location.href);
 
     if (sessionStorage.getItem(`scrollPos${newUrl.search}${newUrl.hash}`)) {
@@ -144,10 +147,10 @@ window.filterCtdNotesClick = filterCtdNotesClick;
 
 // remove filter from hash
 function removeFilter(key, value) {
-    const index = window.location.hash.indexOf(key);
-    const newHash = `${window.location.hash.substring(0, index)}${window.location.hash.substring(index + key.length + value.length + 2)}`;
+    const pairs = window.location.hash.slice(1).split('&');
+    pairs.pop(); // pop page number, the list is about to change so go back to the first page
     saveScrollPosition(currentPage);
-    location.hash = newHash;
+    location.hash = `#${[...pairs.filter((pair) => pair !== `${key}=${value}`), 'pg=1'].join('&')}`;
 }
 
 window.removeFilter = removeFilter;
@@ -168,9 +171,9 @@ window.showAddFilter = showAddFilter;
 // add filter to hash
 function addFilter() {
     event.preventDefault();
-    const index = window.location.hash.indexOf('pg=');
     const filterKey = $('#imageFilterSelect').val().toLowerCase();
-    const filterVal = $('#imageFilterEntry').val();
+    const filterVal = $('#imageFilterEntry').val() || (GOOD_IMAGE_FILTERS.includes(filterKey) ? 'yes' : '');
+    const index = window.location.hash.indexOf('pg=');
     saveScrollPosition(currentPage);
     location.hash = location.hash.substring(0, index - 1).length > 1
         ? `${location.hash.substring(0, index - 1)}&${filterKey}=${filterVal}&pg=1`
@@ -178,6 +181,15 @@ function addFilter() {
 }
 
 window.addFilter = addFilter;
+
+// show the taxa with one good image flag, instead of any other good image flag that's on
+function showGoodImageFlag(flag) {
+    const pairs = window.location.hash.slice(1).split('&');
+    pairs.pop(); // pop page number
+    const otherPairs = pairs.filter((pair) => !GOOD_IMAGE_FILTERS.includes(pair.split('=')[0]));
+    saveScrollPosition(currentPage);
+    location.hash = `#${[...otherPairs, `${flag}=yes`, 'pg=1'].join('&')}`;
+}
 
 function sortBy(key) {
     let tempKey;
@@ -255,7 +267,9 @@ const filterAndSort = (list, key) => {
 }
 
 function updateFilterHint() {
-    $('#imageFilterEntry').attr('placeholder', `Enter ${$('#imageFilterSelect').val().toLowerCase().replaceAll('_', ' ')}`);
+    const filterKey = $('#imageFilterSelect').val().toLowerCase();
+    const hint = ['good_image', ...GOOD_IMAGE_FILTERS].includes(filterKey) ? 'yes or no' : filterKey.replaceAll('_', ' ');
+    $('#imageFilterEntry').attr('placeholder', `Enter ${hint}`);
 }
 
 window.updateFilterHint = updateFilterHint;
@@ -310,7 +324,9 @@ export function updateHash() {
          <option value="deployment">Deployment</option>
          <option value="good_image">Good Image</option>
          <option value="identified_by">Identified By</option>
+         ${goodImageCheck ? '<option value="more_than_one_good_image">More Than One Good Image</option>' : ''}
          <option value="morphospecies">Morphospecies</option>
+         ${goodImageCheck ? '<option value="no_box">No Box</option>' : ''}
          <option value="notes">Notes</option>
          <option value="qualifier">Qualifier</option>
          <option value="reason">Reason</option>
@@ -350,6 +366,9 @@ export function updateHash() {
     autocomplete($('#imageFilterEntry'), allConcepts);
 
     annotationsToDisplay = applyFilters(annotationsToDisplay, filter, filterTatorCtdNotes);
+    if (goodImageCheck) {
+        annotationsToDisplay = filterByGoodImageFlag(annotationsToDisplay, filter);
+    }
 
     if (!annotationsToDisplay.length) {
         $('#404').show();
@@ -362,7 +381,12 @@ export function updateHash() {
     getPaginationNumbers();
 
     if (window.location.hash.includes('pg=')) {
-        setCurrentPage(parseInt(window.location.hash.slice(window.location.hash.indexOf('pg=')).substring(3)));
+        const page = parseInt(window.location.hash.slice(window.location.hash.indexOf('pg=')).substring(3));
+        if (page > Math.max(pageCount, 1)) { // the list got shorter since this page was opened
+            location.replace(window.location.hash.replace(`pg=${page}`, `pg=${Math.max(pageCount, 1)}`));
+            return;
+        }
+        setCurrentPage(page);
     } else {
         location.replace(`#sort=Default&pg=1`); // to prevent extra pages without hash of page num when back button pressed
         setCurrentPage(1);
@@ -414,7 +438,7 @@ function applyFilters(annotationList, filterObj, filterCtdNotes) {
         }
     }
     if (filterObj.good_image) {
-        annotationList = annotationList.filter((anno) => anno.good_image);
+        annotationList = annotationList.filter((anno) => isNo(filterObj.good_image) ? !anno.good_image : anno.good_image);
     }
     if (filterObj.localization_type) {
         const isBox = filterObj.localization_type.toLowerCase().includes('box');
@@ -714,6 +738,8 @@ document.addEventListener('DOMContentLoaded', function(event) {
         $('#imageFilterEntry').attr('placeholder', `Enter ${$('#imageFilterSelect').val().toLowerCase().replaceAll('_', ' ')}`)
         $('#imageFilterEntry').focus();
     });
+
+    $('button.goodImageFlag').on('click', (e) => showGoodImageFlag(e.currentTarget.dataset.flag));
 
     $('#sortSelect').on('change', () => {
         const hashList = window.location.hash.substring(1).split('&');

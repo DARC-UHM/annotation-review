@@ -322,7 +322,7 @@ class TatorLocalizationProcessor:
             'notes': first_if_all_same,
             'qualifier': first_if_all_same,
             'reason': first_if_all_same,
-            'good_image': 'first',
+            'good_image': 'max',  # True if any of the localizations are a good image
             'video_sequence_name': 'first',
             'annotator': 'first',
             'frame_url': 'first',

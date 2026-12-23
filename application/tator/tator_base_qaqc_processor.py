@@ -8,6 +8,13 @@ from application.tator.tator_localization_processor import TatorLocalizationProc
 from application.tator.tator_attribute import TatorLocalizationAttribute, TatorQualifier, TatorReason
 from application.tator.tator_type import TatorLocalizationType
 
+# the attributes that together identify a unique taxon
+TAXON_ATTRIBUTES = (
+    TatorLocalizationAttribute.SCIENTIFIC_NAME,
+    TatorLocalizationAttribute.TENTATIVE_ID,
+    TatorLocalizationAttribute.MORPHOSPECIES,
+)
+
 
 class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
     """
@@ -212,33 +219,62 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
             section.localizations = records_of_interest
         self.process_records()
 
-    def get_missing_good_image(self):
+    def check_good_images(self) -> dict:
         """
-        Finds all scientific name, tentative ID, and morphospecies combos that don't have a good image associated with them.
+        Finds the records to check for taxa (scientific name, tentative ID, and morphospecies combos) that have:
+            - no good image: every box
+            - no box: every dot, since only boxes count as images
+            - more than one good image: every good image
+
+        :return: 'single_image_taxa' (keys of taxa that have exactly one good image, these aren't in the final records)
         """
-        taxa_image_map = {}
+        good_images = {}  # {taxon_key: set of image keys}, only includes taxa that have a box
         for section in self.sections:
             for localization in section.localizations:
-                scientific_name = localization['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
-                tentative_id = localization['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
-                morphospecies = localization['attributes'].get(TatorLocalizationAttribute.MORPHOSPECIES)
-                key = (scientific_name, tentative_id, morphospecies)
-                has_good_image = localization['attributes'].get(TatorLocalizationAttribute.GOOD_IMAGE, False)
-                if key not in taxa_image_map:
-                    taxa_image_map[key] = has_good_image
-                else:
-                    taxa_image_map[key] = taxa_image_map[key] or has_good_image
+                if TatorLocalizationType.is_box(localization['type']):
+                    taxon_images = good_images.setdefault(self._get_taxon_key(localization), set())
+                    if localization['attributes'].get(TatorLocalizationAttribute.GOOD_IMAGE):
+                        taxon_images.add(self._get_image_key(localization))
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
-                scientific_name = localization['attributes'].get(TatorLocalizationAttribute.SCIENTIFIC_NAME)
-                tentative_id = localization['attributes'].get(TatorLocalizationAttribute.TENTATIVE_ID)
-                morphospecies = localization['attributes'].get(TatorLocalizationAttribute.MORPHOSPECIES)
-                key = (scientific_name, tentative_id, morphospecies)
-                if taxa_image_map.get(key, False) is False and TatorLocalizationType.is_box(localization['type']):
+                taxon_key = self._get_taxon_key(localization)
+                if TatorLocalizationType.is_dot(localization['type']):
+                    if taxon_key not in good_images:
+                        records_of_interest.append(localization)
+                    continue
+                taxon_images = good_images[taxon_key]
+                # keep all the boxes that share a good image, so editing the record updates every one of them
+                is_extra_image = len(taxon_images) > 1 and self._get_image_key(localization) in taxon_images
+                if not taxon_images or is_extra_image:
                     records_of_interest.append(localization)
             section.localizations = records_of_interest
         self.process_records()
+        return {
+            'single_image_taxa': sorted('~'.join(key) for key, images in good_images.items() if len(images) == 1),
+        }
+
+    @staticmethod
+    def _get_taxon_key(localization: dict) -> tuple[str, str, str]:
+        """
+        Blank values can be saved as None, '', '-', or '--', these all count as the same taxon. The front end builds the
+        same key in good-image-check.js.
+        """
+        values = [localization['attributes'].get(field) for field in TAXON_ATTRIBUTES]
+        return tuple('' if value in (None, '', '-', '--') else value for value in values)
+
+    @staticmethod
+    def _get_image_key(localization: dict) -> tuple:
+        """
+        Boxes with the same image key are combined into one record (with one good image toggle) by process_records.
+        """
+        attributes = localization['attributes']
+        return (
+            localization['media'],
+            localization['frame'],
+            localization['type'],
+            *(attributes.get(field) for field in (*TAXON_ATTRIBUTES, TatorLocalizationAttribute.UPON)),
+        )
 
     @abstractmethod
     def get_unique_taxa(self):

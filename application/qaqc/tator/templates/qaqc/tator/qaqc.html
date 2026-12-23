@@ -11,7 +11,7 @@
 <div class="text-center my-3 mx-5">
     <div class="col mt-3 m-auto" style="max-width: 1200px;">
         <div class="row m-auto">
-            <div class="col-9 text-start">
+            <div class="col text-start">
                 <h4 class="m-0 p-0 pb-2" style="font-weight: 600;">{{ data.page_title }}</h4>
                 {% if data.subtitle %}
                 <div class="mb-2">
@@ -21,7 +21,7 @@
                 <div id="deploymentList"></div>
                 <div id="filterListContainer"></div>
             </div>
-            <div class="col-3 text-end mt-auto">
+            <div class="{{ 'col-auto text-nowrap' if data.good_image_check else 'col-3' }} text-end mt-auto">
                 <button id="attractedNotAttractedPopupButton" onclick="viewAttractedList()" class="aquaLink small mb-1" style="display: none;">
                     View/Edit Attracted List
                 </button>
@@ -29,6 +29,22 @@
                     View/Edit Image References
                 </button>
                 <div class="small">Total Annotations:&nbsp;&nbsp;<span id="annotationCount" style="font-weight: 600;"></span><br></div>
+                {% if data.good_image_check %}
+                {# data-flag matches the flags in good-image-check.js #}
+                <div class="small mt-1 goodImageFlag" data-flag="missing_good_image">
+                    Taxa Missing a Good Image:&nbsp;&nbsp;<span class="goodImageFlagCount" style="font-weight: 600;"></span>
+                </div>
+                {% for flag, label, title in [
+                    ('no_box', 'Taxa With No Box', 'Show the dots for these taxa'),
+                    ('more_than_one_good_image', 'Taxa With More Than One Good Image', 'Show the good images for these taxa'),
+                ] %}
+                <div class="small mt-1">
+                    <button type="button" class="aquaLink goodImageFlag" data-flag="{{ flag }}" title="{{ title }}">
+                        {{ label }}:&nbsp;&nbsp;<span class="goodImageFlagCount" style="font-weight: 600;"></span>
+                    </button>
+                </div>
+                {% endfor %}
+                {% endif %}
                 <div class="small mt-1">
                     Sort by:
                     <span class="position-relative small">
@@ -151,6 +167,7 @@
     const title = '{{ data.title }}';
     const missingRecords = {{ data.missing_records|safe or None }};
     const attractedConcepts = {{ data.attracted_concepts|safe or None }};
+    const goodImageCheck = {{ (data.good_image_check or None)|tojson }};
     const deploymentNames = {{ data.deployment_names|safe or None }};
     const mediaNames = {{ data.media_names|safe or None }};
 </script>

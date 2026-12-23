@@ -1,6 +1,7 @@
 import { updateFlashMessages } from '../../static/js/util/updateFlashMessages.js';
 import { TatorLocalizationType } from '../../static/js/util/tatorLocalizationType.js';
 import { externalReviewNoteSection } from './external-review-note-section.js';
+import { updateGoodImageFlags } from './good-image-check.js';
 import * as Icons from '../../static/js/icons.js';
 import { jsonAttribute } from '../../static/js/util/jsonAttribute.js';
 
@@ -311,6 +312,7 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                         </div>
                     `)
                 }
+                ${goodImageCheck ? `<div class="goodImageNote mt-2 small warningText" data-uuid="${localization.observation_uuid}"></div>` : ''}
                 ${TatorLocalizationType.isBox(localization.all_localizations[0].type) && localization.scientific_name
                     ? `
                         <div class="mt-2 small d-flex justify-content-center position-relative">
@@ -380,8 +382,10 @@ export const tatorLocalizationRow = (localization, externalComment) => {
 
 async function updateGoodImage(localization_elemental_ids, version, checked) {
     const formData = new FormData();
+    const elementalIds = JSON.parse(localization_elemental_ids.replaceAll('*', '"'));
+    const annotation = annotations.find((anno) => anno.all_localizations?.some((loco) => elementalIds.includes(loco.elemental_id)));
     formData.append('version', version);
-    for (const elemental_id of JSON.parse(localization_elemental_ids.replaceAll('*', '"'))) {
+    for (const elemental_id of elementalIds) {
         formData.append('localization_elemental_ids', elemental_id);
     }
     formData.append('good_image', checked);
@@ -390,10 +394,14 @@ async function updateGoodImage(localization_elemental_ids, version, checked) {
         body: formData,
     });
     if (res.ok) {
+        annotation.good_image = checked;
+        updateGoodImageFlags();
         updateFlashMessages('Image status updated', 'success');
     } else {
         updateFlashMessages('Error updating image status', 'danger');
     }
+    // show what's saved: undoes the toggle on an error, or fixes a row that was drawn again before the update finished
+    $(`#goodImage${annotation.observation_uuid}`).prop('checked', annotation.good_image);
 }
 
 window.updateGoodImage = updateGoodImage;
