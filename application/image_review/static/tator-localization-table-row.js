@@ -33,23 +33,7 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                         Scientific Name:
                     </div>
                     <div class="col values">
-                        <button
-                            class="m-0 p-0 values"
-                            style="background: none; color: ${localization.problems?.includes('Scientific Name') ? 'yellow' : '#eee'}; border: none; cursor: text; user-select: text; width: fit-content;"
-                            data-toggle="tooltip"
-                            data-bs-placement="right"
-                            data-bs-html="true"
-                            title="<div class='text-start' style='max-width: none; white-space: nowrap;'>
-                                       Phylum: ${localization.phylum ?? 'N/A'}<br>
-                                       Class: ${localization.class ?? 'N/A'}<br>
-                                       Order: ${localization.order ?? 'N/A'}<br>
-                                       Family: ${localization.family ?? 'N/A'}<br>
-                                       Genus: ${localization.genus ? `<i>${localization.genus}</i>` : 'N/A'}<br>
-                                       Species: ${localization.species ? `<i>${localization.species}</i>` : 'N/A'}
-                                   </div>"
-                        >
-                            ${localization.scientific_name}<br>
-                        </button>
+                        ${nameWithPhylogenyTooltip(localization.scientific_name, localization, localization.problems?.includes('Scientific Name'))}
                     </div>
                 </div>
                 <div class="row">
@@ -146,7 +130,10 @@ export const tatorLocalizationRow = (localization, externalComment) => {
                         Tentative ID:
                     </div>
                     <div class="col values">
-                        ${localization.tentative_id || '-'}
+                        ${localization.tentative_id_phylogeny
+                            ? nameWithPhylogenyTooltip(localization.tentative_id, localization.tentative_id_phylogeny, localization.problems?.includes('Tentative ID'))
+                            : localization.tentative_id || '-'
+                        }
                         ${localization.problems?.includes('Tentative ID phylogeny no match') ? '<div style="color: red;">^ That\'s not my child!</div>' : '<br>'}
                     </div>
                 </div>
@@ -397,6 +384,28 @@ async function updateGoodImage(localization_elemental_ids, version, checked) {
 }
 
 window.updateGoodImage = updateGoodImage;
+
+function nameWithPhylogenyTooltip(name, phylogeny, isProblem) {
+    return `
+        <button
+            class="m-0 p-0 values"
+            style="background: none; color: ${isProblem ? 'yellow' : '#eee'}; border: none; cursor: text; user-select: text; width: fit-content;"
+            data-toggle="tooltip"
+            data-bs-placement="right"
+            data-bs-html="true"
+            title="<div class='text-start' style='max-width: none; white-space: nowrap;'>
+                       Phylum: ${phylogeny.phylum ?? 'N/A'}<br>
+                       Class: ${phylogeny.class ?? 'N/A'}<br>
+                       Order: ${phylogeny.order ?? 'N/A'}<br>
+                       Family: ${phylogeny.family ?? 'N/A'}<br>
+                       Genus: ${phylogeny.genus ? `<i>${phylogeny.genus}</i>` : 'N/A'}<br>
+                       Species: ${phylogeny.species ? `<i>${phylogeny.species}</i>` : 'N/A'}
+                   </div>"
+        >
+            ${name}<br>
+        </button>
+    `;
+}
 
 function mouseOver(uuid, boxId) {
     if (boxId === 'null') return;
