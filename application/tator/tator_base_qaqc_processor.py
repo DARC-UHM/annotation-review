@@ -112,7 +112,6 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
         Finds every record with a tentative ID or morphospecies. Also checks whether or not the tentative ID is in the same
         phylogenetic group as the scientific name.
         """
-        no_match_records = set()
         for section in self.sections:
             records_of_interest = []
             for localization in section.localizations:
@@ -132,26 +131,10 @@ class TatorBaseQaqcProcessor(TatorLocalizationProcessor, ABC):
             section.localizations = records_of_interest
         self.process_records()  # process first to make sure phylogeny is populated
         for localization in self.final_records:
-            tentative_id = localization.get('tentative_id')
-            if not tentative_id:
+            if not localization.get('tentative_id'):
                 continue  # morphospecies-only record, no tentative ID phylogeny to check
-            phylogeny_match = False
-            if tentative_id not in self.phylogeny.data:
-                if tentative_id not in no_match_records:
-                    if not self.phylogeny.fetch_worms(tentative_id):
-                        no_match_records.add(tentative_id)
-                        localization['problems'] += ' phylogeny no match'
-                        continue
-                else:
-                    localization['problems'] += ' phylogeny no match'
-                    continue
-            for value in self.phylogeny.data[tentative_id].values():
-                if value == localization['scientific_name']:
-                    phylogeny_match = True
-                    break
-            if not phylogeny_match:
+            if localization['scientific_name'] not in localization.get('tentative_id_phylogeny', {}).values():
                 localization['problems'] += ' phylogeny no match'
-        self.phylogeny.save()
 
     def get_all_notes_and_remarks(self):
         """

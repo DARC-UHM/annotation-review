@@ -80,8 +80,9 @@ class TatorLocalizationProcessor:
         """
         Processes and organizes localizations.
 
-        :param no_match_records: Set of scientific names that have already been attempted to match to WoRMS and have no
-            match, to avoid redundant WoRMS API calls. This set will be updated with any new names that fail to match.
+        :param no_match_records: Set of scientific names and tentative IDs that have already been attempted to match to
+            WoRMS and have no match, to avoid redundant WoRMS API calls. This set will be updated with any new names
+            that fail to match.
         :param get_timestamp: Whether to calculate observation timestamps based on localization frame and media start
             time.
         :param get_dropcam_fieldbook_data: Whether to fetch data (lat/long, depth, bait type) from the dropcam fieldbook
@@ -400,6 +401,7 @@ class TatorLocalizationProcessor:
                 'qualifier': row['qualifier'],
                 'reason': row['reason'],
                 'tentative_id': row['tentative_id'],
+                'tentative_id_phylogeny': self._get_tentative_id_phylogeny(row['tentative_id'], no_match_records),
                 'morphospecies': row['morphospecies'],
                 'good_image': row['good_image'],
                 'problems': row['problems'],
@@ -431,6 +433,23 @@ class TatorLocalizationProcessor:
             self.final_records.append({key: val for key, val in record.items() if is_populated(val)})
         self.phylogeny.save()
         print('Done!')
+
+    def _get_tentative_id_phylogeny(self, tentative_id: Optional[str], no_match_records: set) -> Optional[dict]:
+        """
+        Returns the phylogeny for a tentative ID, or None if it's blank or has no match in WoRMS (e.g. free text values).
+        """
+        if pd.isna(tentative_id) or tentative_id in ['--', '-', '']:
+            return None
+        # cached phylogeny without an aphia_id came from VARS, so fetch it again from WoRMS
+        if 'aphia_id' not in self.phylogeny.data.get(tentative_id, {}) and tentative_id not in no_match_records:
+            self.phylogeny.fetch_worms(tentative_id)
+            if 'aphia_id' not in self.phylogeny.data.get(tentative_id, {}):
+                no_match_records.add(tentative_id)
+        phylogeny = self.phylogeny.data.get(tentative_id)
+        if not phylogeny:
+            return None
+        # split to account for worms 'Phylum (Division)' case
+        return {rank.split(' ')[0]: name for rank, name in phylogeny.items()}
 
     def _get_annotator_name(self, user_id: int) -> str:
         if 'tator_usernames' not in session.keys():

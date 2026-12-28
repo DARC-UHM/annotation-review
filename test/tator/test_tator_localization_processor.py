@@ -635,3 +635,72 @@ class TestTatorLocalizationProcessor:
 
         assert 'Unmatchable' in no_match_records
         assert 'phylum' not in tator_localization_processor.final_records[0]
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_process_records_adds_tentative_id_phylogeny(self, fake_session, stub_annotator):
+        fetched_names = []
+
+        def fake_fetch_worms(self, scientific_name):
+            fetched_names.append(scientific_name)
+            if scientific_name == 'msp.small brown spots':
+                return False
+            self.data[scientific_name] = {'phylum (division)': 'Chordata', 'genus': scientific_name, 'aphia_id': 1}
+            return True
+
+        with patch('application.util.phylogeny_cache.PhylogenyCache.fetch_worms', fake_fetch_worms):
+            tator_localization_processor = TatorLocalizationProcessor(
+                project_id=1,
+                section_ids=['1'],
+                tator_url=TATOR_URL,
+            )
+            tator_localization_processor.sections[0].localizations = [
+                make_localization(
+                    elemental_id=index,
+                    frame=index,
+                    attributes={'Scientific Name': 'Chimaeridae', 'Tentative ID': tentative_id},
+                )
+                for index, tentative_id in enumerate([
+                    'Hydrolagus',
+                    'Hydrolagus',
+                    'msp.small brown spots',
+                    'msp.small brown spots',
+                    '--',
+                    '',
+                    None,
+                ])
+            ]
+
+            tator_localization_processor.process_records()
+
+        records_by_id = {record['observation_uuid']: record for record in tator_localization_processor.final_records}
+        expected_phylogeny = {'phylum': 'Chordata', 'genus': 'Hydrolagus', 'aphia_id': 1}
+        assert records_by_id[0]['tentative_id_phylogeny'] == expected_phylogeny
+        assert records_by_id[1]['tentative_id_phylogeny'] == expected_phylogeny
+        assert records_by_id[0]['genus'] == 'Chimaeridae'  # the scientific name's phylogeny is left alone
+        for index in range(2, 7):
+            assert 'tentative_id_phylogeny' not in records_by_id[index]
+        # each name is only looked up once, and blank values are never looked up
+        assert sorted(fetched_names) == ['Chimaeridae', 'Hydrolagus', 'msp.small brown spots']
+
+    @patch.object(TatorRestClient, 'get_section_by_id', mock_get_section_by_id)
+    def test_process_records_replaces_vars_phylogeny_for_tentative_id(self, fake_session, stub_annotator):
+        worms_phylogeny = {'phylum': 'Chordata', 'genus': 'Hydrolagus', 'aphia_id': 105734}
+
+        def fake_fetch_worms(self, scientific_name):
+            self.data[scientific_name] = worms_phylogeny
+            return True
+
+        with patch('application.util.phylogeny_cache.PhylogenyCache.fetch_worms', fake_fetch_worms):
+            tator_localization_processor = TatorLocalizationProcessor(
+                project_id=1,
+                section_ids=['1'],
+                tator_url=TATOR_URL,
+            )
+            tator_localization_processor.phylogeny.data['Hydrolagus'] = {'genus': 'Hydrolagus'}  # no aphia_id -> from VARS
+            tator_localization_processor.sections[0].localizations = [
+                make_localization(attributes={'Scientific Name': 'Chimaeridae', 'Tentative ID': 'Hydrolagus'}),
+            ]
+
+            tator_localization_processor.process_records()
+
+        assert tator_localization_processor.final_records[0]['tentative_id_phylogeny'] == worms_phylogeny
